@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compte-Rendu Technique - Dale & Dawson</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Styles embarqués indispensables pour la mise en forme avancée */
+        .missing-info { background-color: #fff3cd; color: #856404; border-left: 5px solid #ffc107; padding: 15px; margin: 15px 0; border-radius: 4px; font-weight: 500; }
+        .missing-capture { background-color: #f8d7da; color: #721c24; border-left: 5px solid #dc3545; padding: 15px; margin: 15px 0; border-radius: 4px; font-weight: 500; text-align: center; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        th, td { border: 1px solid #e0e0e0; padding: 14px; text-align: left; }
+        th { background-color: #004b87; color: white; font-weight: 600; }
+        tr:nth-child(even) { background-color: #f8fafd; }
+        pre { background: #2d3139; color: #f8f8f2; padding: 18px; border-radius: 6px; overflow-x: auto; font-family: 'Consolas', 'Courier New', monospace; font-size: 0.95rem; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1); line-height: 1.5; }
+        .cmd-explain { background-color: #f1f5f9; border-left: 3px solid #0073e6; padding: 10px 15px; margin: 5px 0 15px 0; font-size: 0.9rem; color: #475569; }
+        .vulgarization { font-style: italic; color: #0e7490; background-color: #ecfeff; padding: 8px 12px; border-radius: 4px; margin-bottom: 10px; display: inline-block; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Projet Intégratif SAE 204 - Dale & Dawson</h1>
+        <p>Dossier Technique Professionnel d'Infrastructure Réseau et Système — Groupe 8</p>
+    </header>
+
+    <div class="container">
+        <nav class="tabs-nav">
+            <button class="tab-btn active" onclick="openTab(event, 'tab-intro')">1. Introduction & Conception</button>
+            <button class="tab-btn" onclick="openTab(event, 'tab-reseau')">2. Infrastructure Réseau</button>
+            <button class="tab-btn" onclick="openTab(event, 'tab-windows')">3. Services Windows Server</button>
+            <button class="tab-btn" onclick="openTab(event, 'tab-linux')">4. Plateforme Linux & Web</button>
+            <button class="tab-btn" onclick="openTab(event, 'tab-secu')">5. Sécurité & Contre-mesures</button>
+            <button class="tab-btn" onclick="openTab(event, 'tab-gestion')">6. Gestion, Problèmes & Bilan</button>
+        </nav>
+
+        <main class="tabs-content">
+
+            <section id="tab-intro" class="tab-panel active">
+                <h2>1. Introduction et Analyse de Conception</h2>
+                
+                <div class="step-card">
+                    <h3>1.1. Présentation du Projet et Contexte</h3>
+                    <p>Le projet consiste à concevoir et déployer l'intégralité d'une infrastructure système et réseau agile pour l'entreprise <strong>Dale & Dawson</strong>, spécialisée dans la fabrication d'articles de papeterie. Le périmètre d'application se concentre sur les bureaux du personnel commercial et comptable, regroupant un responsable de site ainsi que trois employés permanents.</p>
+                    <p>Bien que la structure soit de taille restreinte, la nature critique des données manipulées (facturations, registres comptables, devis clients, fiches RH) exige un niveau élevé de protection, une séparation stricte des flux, et une centralisation des privilèges d'accès.</p>
+                </div>
+
+                <div class="step-card">
+                    <h3>1.2. Objectifs du Projet</h3>
+                    <ul>
+                        <li><strong>Cloisonnement :</strong> Séparer les différents flux applicatifs et métiers pour empêcher toute interception malveillante ou propagation latérale de logiciels malveillants.</li>
+                        <li><strong>Automatisme :</strong> Assurer une distribution dynamique, fluide et sécurisée des configurations IP aux équipements terminaux.</li>
+                        <li><strong>Centralisation :</strong> Mettre en œuvre un annuaire unique pour régir l'authentification et les droits d'accès aux partages de fichiers.</li>
+                        <li><strong>Cybersécurité :</strong> Bloquer nativement au niveau de la couche 2 les attaques d'usurpation et d'épuisement de ressources, tout en auditant les serveurs applicatifs contre les accès frauduleux.</li>
+                    </ul>
+                </div>
+
+                <div class="step-card">
+                    <h3>1.3. Cahier des Charges & Plan d'Adressage</h3>
+                    <p>Le réseau de l'IUT simule le fournisseur d'accès internet (WAN) de l'entreprise. Notre groupe s'est vu attribuer la plage d'adresses IP publiques fictives allant de <code>172.25.0.100</code> à <code>172.25.0.150 /16</code>, avec une passerelle de sortie positionnée à l'adresse <code>172.25.255.254</code>. L'adresse IP fixe configurée pour notre interface externe est la <strong><code>172.25.0.121</code></strong>.</p>
+                    <p>Pour l'organisation interne, une topologie segmentée par VLANs (réseau non plat) a été implémentée :</p>
+                    
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>VLAN ID</th>
+                                <th>Nom de l'Étendue</th>
+                                <th>Sous-réseau IP Internes</th>
+                                <th>Passerelle par Défaut</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>10</td><td>Direction</td><td>192.168.10.0 /24</td><td>192.168.10.254</td></tr>
+                            <tr><td>20</td><td>Employés</td><td>192.168.20.0 /24</td><td>192.168.20.254</td></tr>
+                            <tr><td>30</td><td>VoIP (Téléphonie)</td><td>192.168.30.0 /24</td><td>192.168.30.254</td></tr>
+                            <tr><td>40</td><td>Serveurs</td><td>192.168.40.0 /24</td><td>192.168.40.254</td></tr>
+                            <tr><td>50</td><td>Wi-Fi</td><td>192.168.50.0 /24</td><td>192.168.50.254</td></tr>
+                            <tr><td>60</td><td>Périphériques</td><td>192.168.60.0 /24</td><td>192.168.60.254</td></tr>
+                        </tbody>
+                    </table>
+                    
+                    <div class="missing-capture">
+                        [CAPTURE D'ÉCRAN À AJOUTER : Schéma architectural réseau global incluant l'emplacement des pare-feux et serveurs]
+                    </div>
+                </div>
+            </section>
+
+            <section id="tab-reseau" class="tab-panel">
+                <h2>2. Configuration et Déploiement des Équipements Réseau</h2>
+                
+                <div class="step-card">
+                    <h3>2.1. Commutation : Configuration du Switch Cisco</h3>
+                    <p><strong>Pourquoi ?</strong> Par défaut, un switch regroupe tous les équipements dans un seul grand domaine de diffusion. Configurer des VLANs permet d'isoler logiquement les flux de la direction, des serveurs et des employés pour garantir la confidentialité et réduire le trafic inutile.</p>
+                    
+                    <pre><code>Switch# configure terminal
+Switch(config)# vlan 10
+Switch(config-vlan)# name Direction
+Switch(config-vlan)# exit</code></pre>
+                    <div class="cmd-explain">
+                        <strong>Vulgarisation :</strong> On entre dans la console de modification de l'appareil pour lui dire de créer une boîte étanche appelée "VLAN 10" et de la baptiser "Direction".
+                    </div>
+
+                    <pre><code>Switch(config)# interface range g1/0/2-4
+Switch(config-if-range)# switchport mode access
+Switch(config-if-range)# switchport access vlan 20</code></pre>
+                    <div class="cmd-explain">
+                        <strong>Vulgarisation :</strong> On prend un groupe de prises physiques (les ports 2, 3 et 4) pour les forcer à se brancher exclusivement dans la boîte étanche des employés (VLAN 20). Aucun appareil branché ici ne pourra écouter ce qu'il se passe ailleurs sans passer par un routeur.
+                    </div>
+
+                    <div class="gallery">
+                        <figure>
+                            <img src="images/22.PNG" alt="Affectation des ports access" class="capture">
+                            <figcaption>Réalisation : Affectation en bloc des ports physiques du commutateur.</figcaption>
+                        </figure>
+                        <figure>
+                            <img src="images/IMG_FAF1092D-9F6E-4133-A9BA-A73B91E44E5F.jpg" alt="Vérification VLAN Brief" class="capture">
+                            <figcaption>Vérification : Résultat de la commande show vlan brief validant l'arborescence des réseaux.</figcaption>
+                        </figure>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <h3>2.2. Configuration de l'interconnexion Trunking</h3>
+                    <p><strong>Pourquoi ?</strong> Le switch est relié au routeur par un seul câble. Le mode Trunk permet de faire circuler les données de tous nos VLANs sur ce câble unique en leur ajoutant une étiquette pour éviter qu'elles ne se mélangent.</p>
+                    
+                    <pre><code>Switch(config)# interface g1/0/24
+Switch(config-if)# switchport trunk encapsulation dot1q
+Switch(config-if)# switchport mode trunk</code></pre>
+                    <div class="cmd-explain">
+                        <strong>Vulgarisation :</strong> On sélectionne le port de sortie numéro 24 et on active le protocole standard 802.1Q (dot1q) qui se charge de coller l'étiquette de couleur du VLAN sur chaque paquet sortant.
+                    </div>
+
+                    <div class="gallery">
+                        <figure>
+                            <img src="images/12.PNG" alt="Configuration du port en trunk" class="capture">
+                            <figcaption>Réalisation : Passage du port d'interconnexion en mode Trunking.</figcaption>
+                        </figure>
+                        <figure>
+                            <img src="images/32.PNG" alt="Show ip interface brief" class="capture">
+                            <figcaption>Vérification : Statut et état fonctionnel "Up / Up" des interfaces via show ip interface brief.</figcaption>
+                        </figure>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <h3>2.3. Routage Inter-VLAN ("Router-on-a-stick")</h3>
+                    <p><strong>Pourquoi ?</strong> Comme les VLANs sont totalement isolés par le switch, les paquets ont besoin d'un aiguilleur pour passer d'un réseau à un autre. On découpe virtuellement une prise physique du routeur (g0/0) en autant de sous-interfaces qu'il y a de VLANs.</p>
+                    
+                    <pre><code>Router(config)# interface g0/0.10
+Router(config-subif)# encapsulation dot1Q 10
+Router(config-subif)# ip address 192.168.10.254 255.255.255.0</code></pre>
+                    <div class="cmd-explain">
+                        <strong>Vulgarisation :</strong> On crée une prise virtuelle nommée "g0/0.10". On lui dit d'intercepter uniquement les paquets qui portent l'étiquette du VLAN 10 et on lui donne l'adresse IP de fin de réseau (.254). Cette adresse devient la "passerelle par défaut" vers laquelle les ordinateurs de la direction envoient leurs requêtes lorsqu'ils veulent sortir de leur réseau.
+                    </div>
+
+                    <div class="gallery">
+                        <figure>
+                            <img src="images/1.PNG" alt="Configuration de base du routeur" class="capture">
+                            <figcaption>Préparation : Initialisation de l'environnement de configuration globale du routeur.</figcaption>
+                        </figure>
+                        <figure>
+                            <img src="images/2.PNG" alt="Sous-interfaces inter-vlan" class="capture">
+                            <figcaption>Configuration : Déploiement des passerelles virtuelles associées aux VLANs.</figcaption>
+                        </figure>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <h3>2.4. Translation d'Adresses (NAT/PAT) et Sortie Internet</h3>
+                    <p><strong>Pourquoi ?</strong> Les adresses de nos machines de bureau (192.168.x.x) sont des adresses privées strictement interdites sur Internet. Le NAT permet au routeur de remplacer l'adresse privée de n'importe quel ordinateur par l'adresse publique officielle du groupe (172.25.0.121) au moment où le paquet s'apprête à sortir vers le FAI.</p>
+                    
+                    <pre><code>Router(config)# interface g0/1
+Router(config-if)# ip nat outside
+Router(config)# interface g0/0.10
+Router(config-subif)# ip nat inside</code></pre>
+                    <div class="cmd-explain">
+                        <strong>Vulgarisation :</strong> On indique au routeur où se trouve le monde extérieur (outside, sur la prise g0/1 connectée à l'IUT) et où se trouve notre entreprise (inside, sur nos sous-interfaces internes).
+                    </div>
+
+                    <pre><code>Router(config)# access-list 1 permit 192.168.0.0 0.0.255.255
+Router(config)# ip nat inside source list 1 interface g0/1 overload
+Router(config)# ip route 0.0.0.0 0.0.0.0 172.25.255.254</code></pre>
+                    <div class="cmd-explain">
+                        <strong>Vulgarisation :</strong> La première ligne crée un filtre (ACL) pour lister toutes les machines internes autorisées à surfer. La deuxième ligne active la magie du NAT : l'option <code>overload</code> permet à des dizaines d'utilisateurs de partager en même temps la même adresse IP publique externe en les distinguant grâce à des numéros de ports dynamiques. Enfin, la dernière ligne est une "route par défaut" : elle dit au routeur d'envoyer tout le trafic inconnu vers la grande passerelle de l'IUT.
+                    </div>
+
+                    <div class="gallery">
+                        <figure>
+                            <img src="images/3.PNG" alt="Application du NAT inside/outside" class="capture">
+                            <figcaption>Configuration : Déclaration des périmètres intérieurs et extérieurs de routage.</figcaption>
+                        </figure>
+                        <figure>
+                            <img src="images/4.PNG" alt="Règle NAT et route par défaut" class="capture">
+                            <figcaption>Configuration : Écriture de la table d'accès et liaison de surcharge IP.</figcaption>
+                        </figure>
+                    </div>
+                </div>
+            </section>
+
+            <section id="tab-windows" class="tab-panel">
+                <h2>3. Déploiement des Services Windows Server 2025</h2>
+                
+                <div class="step-card">
+                    <h3>3.1. Annuaire Centralisé Active Directory (AD DS)</h3>
+                    <p>Le serveur Windows se voit attribuer une adresse IP fixe au sein du VLAN dédié aux infrastructures : <code>192.168.40.100</code>. L'Active Directory évite la création laborieuse de comptes locaux sur chaque PC de bureau. L'intégralité des droits d'accès se gère désormais depuis cette interface unique.</p>
+                    
+                    <p><strong>Déroulé pas à pas de la promotion système :</strong></p>
+                    <ol>
+                        <li>Ouverture du gestionnaire de serveur Windows, puis navigation vers l'assistant d'ajout de rôles.</li>
+                        <li>Sélection de l'installation basée sur un rôle ou une fonctionnalité locale.</li>
+                        <li>Validation du serveur cible identifié par son IP fixe.</li>
+                        <li>Cochage du rôle de base : <strong>Services de domaine Active Directory</strong>.</li>
+                        <li>Finalisation de l'installation des binaires puis lancement de l'assistant de configuration.</li>
+                        <li>Création d'une nouvelle entité réseau : Ajout d'une nouvelle forêt racine baptisée <strong><code>dnd.com</code></strong>.</li>
+                        <li>Configuration du niveau fonctionnel de compatibilité native (Windows Server 2025).</li>
+                        <li>Validation du nom hérité NetBIOS : <code>DALEANDDAWSON</code>.</li>
+                    </ol>
+
+                    <div class="gallery">
+                        <figure><img src="images/D241165C-4BEB-413F-B0C4-5B1356A0869B.png" alt="Assistant rôles" class="capture"><figcaption>Étape 1 : Initialisation de l'assistant système.</figcaption></figure>
+                        <figure><img src="images/525497A2-0A21-4EB1-B9A1-7976C7A862B0.png" alt="Type installation" class="capture"><figcaption>Étape 2 : Choix du type d'installation de rôle.</figcaption></figure>
+                        <figure><img src="images/25955B7A-EAEE-4238-BD5E-E0522ACE8FE6.png" alt="Serveur destination" class="capture"><figcaption>Étape 3 : Ciblage du serveur local.</figcaption></figure>
+                        <figure><img src="images/B96C880B-1F18-4141-8749-F04B10BAC887.png" alt="Cochage AD DS" class="capture"><figcaption>Étape 4 : Sélection des bibliothèques AD DS.</figcaption></figure>
+                        <figure><img src="images/4449D66F-573E-4988-84E2-422CE74D0B9E.png" alt="Fin installation binaires" class="capture"><figcaption>Étape 5 : Fin de l'extraction pré-promotion.</figcaption></figure>
+                        <figure><img src="images/AE783C54-61A7-4873-9E6D-2E586BE88007.png" alt="Création forêt" class="capture"><figcaption>Étape 6 : Saisie du domaine dnd.com.</figcaption></figure>
+                        <figure><img src="images/F1EA7AF3-9F7A-4306-BD9A-6BFD467C53A3.png" alt="Options contrôleur" class="capture"><figcaption>Étape 7 : Choix de la compatibilité technique OS.</figcaption></figure>
+                        <figure><img src="images/3130AB7B-83F8-4716-9734-CA2273E4D8E5.png" alt="Nom Netbios" class="capture"><figcaption>Étape 8 : Enregistrement NetBIOS du domaine.</figcaption></figure>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <h3>3.2. Gestion des Comptes du Personnel</h3>
+                    <p>Pour valider la structure, nous avons utilisé l'outil d'administration pour créer les objets utilisateurs. Les employés se connecteront à leurs sessions Windows avec une structure d'identifiants standardisée (ex: <code>prenom.nom@dnd.com</code>).</p>
+                    <div class="gallery">
+                        <figure><img src="images/860A185D-ACCF-41CA-B743-72275457F498.png" alt="Console utilisateurs" class="capture"><figcaption>Ouverture de la console d'administration des objets Active Directory.</figcaption></figure>
+                        <figure><img src="images/21A28058-C70B-4DE1-857C-F7F4C01A8AC9.png" alt="Création Albert" class="capture"><figcaption>Création du profil utilisateur d'Albert Wesker.</figcaption></figure>
+                        <figure><img src="images/image.png" alt="Sécurisation mot de passe" class="capture"><figcaption>Saisie du secret initial et configuration des politiques de sécurité de compte.</figcaption></figure>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <h3>3.3. Automatisation de l'Adressage Réseau (Rôle Serveur DHCP)</h3>
+                    <p>Le serveur DHCP s'occupe de distribuer instantanément une adresse réseau unique aux ordinateurs et téléphones de l'entreprise lorsqu'ils démarrent. Nous créons des tiroirs d'adresses (appelés étendues) cloisonnés pour correspondre parfaitement à nos VLANs.</p>
+                    <p><strong>Configuration de l'étendue pour le réseau Direction (VLAN 10) :</strong></p>
+                    <ul>
+                        <li><strong>Plage disponible :</strong> De <code>192.168.10.100</code> à <code>192.168.10.200</code> (ce qui laisse les adresses de 1 à 99 libres pour les équipements fixes comme les imprimantes ou passerelles).</li>
+                        <li><strong>Option 003 (Router) :</strong> Indique aux ordinateurs d'utiliser la sous-interface du routeur (<code>192.168.10.254</code>) pour sortir du réseau.</li>
+                        <li><strong>Option 006 (DNS Servers) :</strong> Indique aux PC de questionner notre serveur Windows (<code>192.168.40.100</code>) pour convertir les noms de sites internet en adresses IP.</li>
+                    </ul>
+                    <div class="gallery">
+                        <figure><img src="images/48B41649-CB34-4C3A-B3CC-274EFA32670B.png" alt="Rôle DHCP" class="capture"><figcaption>1. Déploiement du service DHCP.</figcaption></figure>
+                        <figure><img src="images/437206E7-A625-4C20-9C51-B0B8AF21E392.png" alt="Nouvelle étendue" class="capture"><figcaption>2. Définition du périmètre de l'étendue Direction.</figcaption></figure>
+                        <figure><img src="images/54F27457-E56F-411B-8AE9-7DD9967B2937.png" alt="Plage adresses" class="capture"><figcaption>3. Saisie des bornes d'adresses IP allouées.</figcaption></figure>
+                        <figure><img src="images/97EE7F2F-544C-415D-BBFA-DABDB68AFBFB.png" alt="Option passerelle" class="capture"><figcaption>4. Renseignement de la passerelle par défaut du routeur.</figcaption></figure>
+                        <figure><img src="images/6FDFBB5F-13DD-48F2-93E0-29035540591C.png" alt="Option DNS" class="capture"><figcaption>5. Enregistrement de l'adresse du serveur d'annuaire DNS.</figcaption></figure>
+                        <figure><img src="images/71579659-DE4E-4B9C-9819-D3B19600586B.png" alt="Console DHCP complète" class="capture"><figcaption>6. Console finale affichant la liste des étendues de l'entreprise.</figcaption></figure>
+                    </div>
+                </div>
+            </section>
+
+            <section id="tab-linux" class="tab-panel">
+                <h2>4. Serveur Linux Web Intranet et Tests Applicatifs</h2>
+                
+                <div class="step-card">
+                    <h3>4.1. Hébergement de l'Intranet (Serveur Web Apache/PHP)</h3>
+                    <p>Le serveur Linux (VLAN 40, IP: <code>192.168.40.20</code>) propulse le site de communication interne de Dale & Dawson. Le cahier des charges impose une interface en anglais, un espace d'authentification robuste et une console permettant d'exécuter des requêtes systèmes.</p>
+                    <div class="gallery">
+                        <figure><img src="images/Capture d’écran du 2026-06-11 12-59-32.png" alt="Portail Intranet" class="capture"><figcaption>Interface utilisateur de l'intranet présentant la topologie de l'infrastructure.</figcaption></figure>
+                        <figure><img src="images/Capture d’écran du 2026-06-11 13-00-05.png" alt="Interface de connexion" class="capture"><figcaption>Formulaire sécurisé restreignant l'accès aux privilèges d'administration.</figcaption></figure>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <h3>4.2. Exécution dynamique de scripts serveurs</h3>
+                    <p>Une page d'administration codée en PHP permet de faire le pont avec le terminal Linux sous-jacent. Elle exécute des diagnostics réseau et renvoie le flux brut nettoyé de ses caractères de contrôle directement dans une balise HTML.</p>
+                    <div class="gallery">
+                        <figure><img src="images/Capture d’écran du 2026-06-11 13-01-54.png" alt="Sortie script PHP" class="capture"><figcaption>Résultat mis en forme d'un script de vérification de connectivité externe.</figcaption></figure>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <h3>4.3. Tests de Connectivité et Téléphonie IP</h3>
+                    <p>La validation finale de la connectivité réseau de l'entreprise s'appuie sur deux axes : la vérification des requêtes ICMP/DNS croisées et l'enregistrement de terminaux de téléphonie IP sur le commutateur logiciel interne.</p>
+                    <div class="gallery">
+                        <figure><img src="images/Capture d’écran du 2026-06-11 13-01-15.png" alt="Test Ping et DNS" class="capture"><figcaption>Validation de la résolution de nom et de la traversée des pare-feux depuis un client.</figcaption></figure>
+                        <figure><img src="images/Capture d’écran du 2026-06-11 13-01-29.jpg" alt="Téléphonie VoIP" class="capture"><figcaption>Vérification de l'enregistrement SIP d'un softphone pour les appels inter-services.</figcaption></figure>
+                    </div>
+                </div>
+            </section>
+
+            <section id="tab-secu" class="tab-panel">
+                <h2>5. Sécurité de Couche 2 et Audits Système</h2>
+                
+                <div class="step-card">
+                    <h3>5.1. Blocage des serveurs pirates (DHCP Snooping)</h3>
+                    <p><strong>L'attaque :</strong> Si un intrus branche un routeur mal configuré sur une prise réseau murale de l'entreprise, cet équipement pourrait distribuer de fausses configurations IP aux postes de travail des employés, permettant d'intercepter les identifiants d'accès (attaque de l'Homme du Milieu).</p>
+                    <p><strong>La contre-mesure :</strong> Nous activons une surveillance logicielle sur le switch. Tous les ports deviennent automatiquement suspects ("untrusted") : le switch y intercepte et détruit instantanément les paquets d'offres DHCP. Seul le port relié au vrai serveur Windows est déclaré de confiance ("trusted").</p>
+                    
+                    <pre><code>Switch(config)# ip dhcp snooping
+Switch(config)# ip dhcp snooping vlan 10,20,30,40,50,60
+Switch(config)# interface g1/0/24
+Switch(config-if)# ip dhcp snooping trust</code></pre>
+                    <div class="cmd-explain">
+                        <strong>Vulgarisation :</strong> On allume le vigile DHCP, on lui ordonne de surveiller tous les réseaux de l'entreprise, puis on lui désigne le port 24 en lui disant : "C'est le seul câble qui a le droit d'envoyer des adresses IP".
+                    </div>
+
+                    <div class="gallery">
+                        <figure><img src="images/dchp snooping 2.PNG" alt="Syntaxe Snooping" class="capture"><figcaption>Saisie des règles d'activation de la surveillance DHCP.</figcaption></figure>
+                        <figure><img src="images/dchp snooping.PNG" alt="Show ip dhcp snooping" class="capture"><figcaption>Vérification de la table d'état liant le port légitime au mode de confiance.</figcaption></figure>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <h3>5.2. Blocage de l'épuisement de ressources (DHCP Starvation)</h3>
+                    <p><strong>L'attaque :</strong> Un pirate utilise un script automatisé qui génère des milliers de fausses requêtes d'adresses IP en usurpant de fausses adresses MAC. En quelques secondes, le pool d'adresses du serveur DHCP est saturé, empêchant les machines légitimes du personnel de travailler.</p>
+                    <p><strong>La contre-mesure :</strong> Nous limitons drastiquement le nombre de connexions autorisées sur chaque prise de bureau via le mécanisme de <strong>Port-Security</strong>, tout en bridant la vitesse d'acceptation des paquets DHCP.</p>
+                    
+                    <pre><code>Switch(config)# interface range g1/0/1-16
+Switch(config-if-range)# switchport port-security
+Switch(config-if-range)# switchport port-security maximum 2
+Switch(config-if-range)# switchport port-security mac-address sticky
+Switch(config-if-range)# switchport port-security violation restrict
+Switch(config-if-range)# ip dhcp snooping limit rate 10</code></pre>
+                    <div class="cmd-explain">
+                        <strong>Vulgarisation :</strong> On applique une sécurité stricte sur les prises de 1 à 16. La commande <code>maximum 2</code> autorise au plus deux appareils par prise (par exemple un téléphone IP et le PC de bureau connecté derrière lui). L'option <code>sticky</code> ordonne au switch de mémoriser à vie les empreintes matérielles (adresses MAC) des deux premiers appareils branchés : si un pirate débranche le PC pour mettre sa machine, le switch détectera le changement. La commande <code>violation restrict</code> bloquera les paquets de l'intrus en laissant passer les paquets légitimes du téléphone, tout en envoyant une alerte à l'administrateur. Enfin, la dernière ligne détruit la connexion si quelqu'un envoie plus de 10 demandes DHCP par seconde.
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <h3>5.3. Audit de Sécurité : Détection des Attaques de Force Brute</h3>
+                    <p>Pour répondre à la contrainte de détection des saisies répétées de mots de passe erronés dans un intervalle réduit, nous avons mis en place une surveillance sur le contrôleur de domaine Windows Server. L'infrastructure audite les ouvertures de session et génère un journal spécifique lors des échecs (<strong>Événement ID 4625</strong>).</p>
+                    <div class="missing-capture">
+                        [CAPTURE D'ÉCRAN À AJOUTER : Console de l'Observateur d'événements Windows filtrée sur l'Event ID 4625 montrant les alertes de force brute]
+                    </div>
+                </div>
+            </section>
+
+            <section id="tab-gestion" class="tab-panel">
+                <h2>6. Gestion de Projet, Incidents et Analyses Critiques</h2>
+                
+                <div class="step-card">
+                    <h3>6.1. Répartition des Rôles et Ordonnancement</h3>
+                    <p>Afin de mener à bien le déploiement de l'infrastructure de Dale & Dawson, l'équipe du groupe 8 a formalisé une structure organisationnelle claire dès la phase d'analyse :</p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Intervenant</th>
+                                <th>Domaines d'Intervention Techniques Relatifs</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><strong>Benjamin</strong></td><td>Rédaction des spécifications d'architecture, élaboration de la politique globale de cybersécurité, audit des logs d'attaques.</td></tr>
+                            <tr><td><strong>Oleh</strong></td><td>Configuration physique et logique du commutateur et du routeur Cisco (VLANs, liens trunks, ACLs de filtrage, translation NAT).</td></tr>
+                            <tr><td><strong>Adam</strong></td><td>Administration système : déploiement du domaine Windows Server (AD DS, DNS, DHCP) et développement de l'application Intranet Linux.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="step-card">
+                    <h3>6.2. Incidents Rencontrés et Résolutions (Gestion des Problèmes)</h3>
+                    
+                    <div class="incident-box" style="border-left: 4px solid #ea580c; background-color: #fff7ed; padding: 15px; margin-bottom: 20px; border-radius: 4px;">
+                        <h4>Incident Technique #1 : Rupture d'interconnexion lors des requêtes DHCP Inter-VLAN</h4>
+                        <p><strong>Cause :</strong> Le commutateur interceptait et détruisait les requêtes DHCP des clients situées dans les VLANs 10 et 20 car le commutateur n'avait pas de connaissance dynamique des liaisons logiques lors de la première mise en route du DHCP Snooping.</p>
+                        <p><strong>Diagnostic :</strong> L'analyse de la table de liaison via la commande <code>show ip dhcp snooping binding</code> retournait un tableau vide, et les clients affichaient une adresse d'auto-configuration invalide (APIPA 169.254.x.x).</p>
+                        <p><strong>Solution appliquée :</strong> Insertion manuelle d'un relais DHCP (<code>ip helper-address 192.168.40.100</code>) au niveau des sous-interfaces du routeur Cisco pour transformer le broadcast de découverte en paquet unicast directement routable vers le serveur Windows.</p>
+                        <p><strong>Résultat obtenu :</strong> Les machines clientes reçoivent instantanément leurs configurations IP complètes dans leurs plages respectives.</p>
+                    </div>
+
+                    <div class="incident-box" style="border-left: 4px solid #ea580c; background-color: #fff7ed; padding: 15px; border-radius: 4px;">
+                        <h4>Incident Technique #2 : Blocage intempestif des téléphones IP (Port-Security)</h4>
+                        <p><strong>Cause :</strong> Certaines prises de test se bloquaient subitement et refusaient d'aiguiller le trafic des ordinateurs portables des employés.</p>
+                        <p><strong>Diagnostic :</strong> La console CLI du switch affichait des interfaces dans l'état critique <code>err-disabled</code>. Le commutateur de test avait enregistré l'adresse MAC de la carte Wi-Fi en plus de la carte réseau filaire de la même machine lors des manipulations, dépassant ainsi la limite stricte de <code>maximum 2</code>.</p>
+                        <p><strong>Solution appliquée :</strong> Nettoyage de la table des adresses apprises via la commande <code>clear port-security sticky</code> et bascule de la politique de blocage sur le mode <code>restrict</code> pour rejeter la troisième adresse sans couper l'alimentation du port (ce qui aurait éteint le téléphone IP de la prise).</p>
+                        <p><strong>Résultat obtenu :</strong> Stabilité totale des liens réseaux sans interruption de service pour le personnel.</p>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <h3>6.3. Analyse Critique de la Topologie</h3>
+                    <ul>
+                        <li><strong>Points Positifs :</strong> La segmentation par VLAN est totalement étanche et fonctionnelle. Le serveur d'annuaire AD DS centralise efficacement les permissions et la sécurité de couche 2 protège l'entreprise des attaques les plus courantes.</li>
+                        <li><strong>Limites Constatées :</strong> L'infrastructure repose sur un seul switch et un seul routeur. En cas de panne matérielle sur le routeur de périphérie, l'intégralité de l'entreprise perd sa connectivité Internet et le routage interne (Point Unique de Défaillance / SPOF).</li>
+                        <li><strong>Pistes d'Amélioration :</strong> Mettre en place un protocole de redondance de passerelle (HSRP) avec un second routeur esclave, et configurer un serveur de secours Active Directory secondaire pour assurer la haute disponibilité de l'annuaire.</li>
+                    </ul>
+                </div>
+
+                <div class="step-card">
+                    <h3>6.4. Conclusion et Bilan du Projet</h3>
+                    <p>L'intégralité des objectifs du cahier des charges de la SAE 204 a été atteinte pour l'entreprise Dale & Dawson. L'environnement déployé fournit un espace de travail centralisé, sécurisé et performant pour le responsable et ses employés. Ce projet integratif nous a permis de consolider nos compétences d'administration système sous Windows Server 2025, de programmation logicielle web sous Linux, et d'ingénierie réseau sur les équipements Cisco de commodité.</p>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        // Script d'automatisation de l'affichage des onglets
+        function openTab(evt, tabId) {
+            var i, tabpanels, tabbtns;
+            
+            // Masquer l'intégralité des panneaux de contenu
+            tabpanels = document.getElementsByClassName("tab-panel");
+            for (i = 0; i < tabpanels.length; i++) {
+                tabpanels[i].classList.remove("active");
+                tabpanels[i].style.display = "none";
+            }
+            
+            // Retirer l'état actif sur les boutons de navigation
+            tabbtns = document.getElementsByClassName("tab-btn");
+            for (i = 0; i < tabbtns.length; i++) {
+                tabbtns[i].classList.remove("active");
+            }
+            
+            // Forcer l'affichage du panneau sélectionné et basculer le bouton en actif
+            var targetPanel = document.getElementById(tabId);
+            targetPanel.classList.add("active");
+            targetPanel.style.display = "block";
+            evt.currentTarget.classList.add("active");
+        }
+    </script>
+</body>
+</html>
