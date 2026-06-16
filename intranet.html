@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intranet Dale & Dawson</title>
+    <link rel="stylesheet" href="intranet.css">
+</head>
+<body>
+    <main class="login-shell" id="loginView">
+        <section class="login-card">
+            <div class="login-brand">
+                <span class="logo-mark">D&D</span>
+                <div>
+                    <p class="eyebrow">Intranet sécurisé</p>
+                    <h1>Dale & Dawson</h1>
+                </div>
+            </div>
+
+            <p class="login-intro">
+                Portail interne du site commercial et comptable. Connexion réservée aux comptes du domaine.
+            </p>
+
+            <form class="login-form" id="loginForm">
+                <label for="username">Identifiant</label>
+                <input id="username" name="username" autocomplete="username" placeholder="prenom.nom" required>
+
+                <label for="password">Mot de passe</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+
+                <div class="login-row">
+                    <label class="checkbox">
+                        <input type="checkbox" id="rememberUser">
+                        <span>Mémoriser l'identifiant</span>
+                    </label>
+                    <button type="button" class="link-button" id="showDemoAccounts">Comptes de test</button>
+                </div>
+
+                <p class="login-error" id="loginError" role="alert"></p>
+                <button class="primary-action" type="submit">Se connecter</button>
+            </form>
+
+            <div class="demo-accounts" id="demoAccounts" hidden>
+                <strong>Comptes de démonstration</strong>
+                <span>admin.reseau / DndAdmin204!</span>
+                <span>responsable.dale / Direction204!</span>
+                <span>albert.wesker / Employe204!</span>
+            </div>
+        </section>
+
+        <aside class="login-status">
+            <p class="eyebrow">Surveillance</p>
+            <h2>Mini SOC actif</h2>
+            <p>
+                Chaque connexion est journalisée. Les échecs répétés déclenchent une alerte visible
+                dans l'onglet SOC après authentification.
+            </p>
+            <div class="status-grid">
+                <div><strong id="preLoginEvents">0</strong><span>événements</span></div>
+                <div><strong id="preLoginAlerts">0</strong><span>alertes</span></div>
+            </div>
+        </aside>
+    </main>
+
+    <div class="app-shell" id="appView" hidden>
+        <aside class="app-sidebar">
+            <a class="brand-block" href="index.html">
+                <span class="logo-mark">D&D</span>
+                <span>Dale & Dawson</span>
+            </a>
+            <nav class="app-nav" aria-label="Navigation intranet">
+                <button class="nav-item active" data-tab="dashboard">Tableau de bord</button>
+                <button class="nav-item" data-tab="directory">Annuaire</button>
+                <button class="nav-item" data-tab="documents">Documents</button>
+                <button class="nav-item" data-tab="messages">Messages</button>
+                <button class="nav-item" data-tab="support">Support</button>
+                <button class="nav-item" data-tab="monitoring">Supervision</button>
+                <button class="nav-item soc-link" data-tab="soc" data-admin-only="true">SOC</button>
+                <button class="nav-item" data-tab="logs" data-admin-only="true">Logs</button>
+            </nav>
+            <a class="back-link" href="index.html">Retour compte rendu</a>
+        </aside>
+
+        <section class="workspace">
+            <header class="app-header">
+                <div>
+                    <p class="eyebrow">Session domaine</p>
+                    <h1 id="welcomeTitle">Bienvenue</h1>
+                </div>
+                <div class="session-card">
+                    <span id="sessionRole">Role</span>
+                    <button type="button" id="logoutButton">Déconnexion</button>
+                </div>
+            </header>
+
+            <section class="tab-panel active" id="dashboard">
+                <div class="panel-heading">
+                    <h2>Tableau de bord interne</h2>
+                    <p>Vue rapide des services utiles aux bureaux Dale & Dawson.</p>
+                </div>
+                <div class="kpi-grid">
+                    <article><span>Documents ouverts</span><strong>18</strong><em>Direction, comptabilité, modèles</em></article>
+                    <article><span>Tickets actifs</span><strong>3</strong><em>Un incident imprimante en priorité moyenne</em></article>
+                    <article><span>Services critiques</span><strong>7/7</strong><em>AD, DNS, DHCP, Web, PBX, IDS, Firewall</em></article>
+                    <article><span>Dernière sauvegarde</span><strong>08:10</strong><em>Partages communs et configuration web</em></article>
+                </div>
+                <div class="notice-board">
+                    <article>
+                        <h3>Message direction</h3>
+                        <p>Les modèles de devis 2026 sont disponibles dans le dossier Commun. Les factures validées restent dans l'espace Comptabilité.</p>
+                    </article>
+                    <article>
+                        <h3>Rappel sécurité</h3>
+                        <p>Ne jamais communiquer son mot de passe. Après trois erreurs rapprochées, une alerte SOC est générée automatiquement.</p>
+                    </article>
+                </div>
+                <div class="panel-block">
+                    <div class="panel-heading compact">
+                        <h3>Présence utilisateurs</h3>
+                        <p>Simulation de présence basée sur les dernières connexions au portail.</p>
+                    </div>
+                    <div class="presence-grid" id="presenceGrid"></div>
+                </div>
+            </section>
+
+            <section class="tab-panel" id="directory">
+                <div class="panel-heading">
+                    <h2>Annuaire interne</h2>
+                    <p>Utilisateurs et extensions utiles pour les bureaux.</p>
+                </div>
+                <div class="directory-list">
+                    <article><strong>Albert Wesker</strong><span>Commercial - extension 100 - albert.wesker@dnd.com</span></article>
+                    <article><strong>Chris Redfield</strong><span>Comptabilité - extension 200 - chris.redfield@dnd.com</span></article>
+                    <article><strong>Leon Kennedy</strong><span>Commercial - extension 300 - leon.kennedy@dnd.com</span></article>
+                    <article><strong>Responsable Dale</strong><span>Direction - extension 101 - responsable.dale@dnd.com</span></article>
+                </div>
+            </section>
+
+            <section class="tab-panel" id="documents">
+                <div class="panel-heading">
+                    <h2>Documents métier</h2>
+                    <p>Simulation des partages de fichiers par rôle.</p>
+                </div>
+                <div class="document-grid">
+                    <article><strong>Commun</strong><span>Modèles de devis, papier à en-tête, procédures internes.</span><button>Ouvrir</button></article>
+                    <article><strong>Employés</strong><span>Suivi clients, bons de commande, catalogue papeterie.</span><button>Ouvrir</button></article>
+                    <article class="locked"><strong>Direction</strong><span>Budget, contrats fournisseurs, notes RH.</span><button id="directionButton">Vérifier accès</button></article>
+                </div>
+                <p class="access-result" id="accessResult"></p>
+            </section>
+
+            <section class="tab-panel" id="messages">
+                <div class="panel-heading">
+                    <h2>Messages internes</h2>
+                    <p>Fil d'informations du site Dale & Dawson.</p>
+                </div>
+                <div class="message-list">
+                    <article><span>09:05</span><strong>Comptabilité</strong><p>Les factures du mois sont à déposer avant vendredi 16h.</p></article>
+                    <article><span>08:42</span><strong>Commercial</strong><p>Nouveau modèle de devis disponible dans le partage Commun.</p></article>
+                    <article><span>08:21</span><strong>Administration réseau</strong><p>Supervision Suricata/EveBox active sur le serveur Linux.</p></article>
+                </div>
+            </section>
+
+            <section class="tab-panel" id="support">
+                <div class="panel-heading">
+                    <h2>Support et parc</h2>
+                    <p>Suivi des postes, téléphones et périphériques.</p>
+                </div>
+                <div class="ticket-list">
+                    <article><strong>#INC-204-018</strong><span>Imprimante VLAN 60 - toner faible - priorité moyenne</span></article>
+                    <article><strong>#REQ-204-022</strong><span>Création d'un accès dossier Employés pour Leon Kennedy</span></article>
+                    <article><strong>#SEC-204-031</strong><span>Vérification de trois échecs de connexion sur albert.wesker</span></article>
+                </div>
+            </section>
+
+            <section class="tab-panel" id="monitoring">
+                <div class="panel-heading">
+                    <h2>Supervision services</h2>
+                    <p>Etat synthétique des machines, services et ports importants de l'infrastructure.</p>
+                </div>
+                <div class="service-grid" id="serviceGrid"></div>
+                <div class="soc-actions">
+                    <button type="button" class="primary-action small" id="refreshMonitoring">Actualiser les états</button>
+                    <button type="button" class="secondary-action" id="togglePrinterState">Simuler panne imprimante</button>
+                    <button type="button" class="danger-action" id="toggleFreepbxState">Simuler panne FreePBX</button>
+                </div>
+                <div class="kuma-plan">
+                    <article>
+                        <h3>Ce qu'on installe sur le serveur</h3>
+                        <p>
+                            Pour une vraie supervision, le plus simple est d'installer Uptime Kuma sur le serveur Linux
+                            puis de créer un monitor par machine ou service: ping pour les hôtes, TCP pour les ports,
+                            HTTP pour les interfaces web.
+                        </p>
+                        <pre><code>docker volume create uptime-kuma
+docker run -d --restart=unless-stopped \
+  -p 3001:3001 \
+  -v uptime-kuma:/app/data \
+  --name uptime-kuma \
+  louislam/uptime-kuma:2</code></pre>
+                    </article>
+                    <article>
+                        <h3>Contrôles à créer</h3>
+                        <ul>
+                            <li>Ping <code>192.168.40.100</code> pour Windows Server.</li>
+                            <li>TCP <code>192.168.40.100:53</code> pour DNS.</li>
+                            <li>TCP <code>192.168.30.10:5060</code> pour SIP/FreePBX.</li>
+                            <li>HTTP <code>http://192.168.40.20:5636</code> pour EveBox.</li>
+                            <li>HTTP <code>http://192.168.30.10/admin</code> pour FreePBX.</li>
+                            <li>Ping <code>192.168.60.10</code> pour imprimante.</li>
+                        </ul>
+                    </article>
+                </div>
+            </section>
+
+            <section class="tab-panel" id="soc" data-admin-only="true">
+                <div class="panel-heading">
+                    <h2>Mini SOC - authentification</h2>
+                    <p>Détection locale des tentatives de connexion erronées. Onglet réservé à l'administrateur.</p>
+                </div>
+                <div class="soc-grid">
+                    <article><span>Connexions réussies</span><strong id="socSuccess">0</strong></article>
+                    <article><span>Echecs</span><strong id="socFailures">0</strong></article>
+                    <article><span>Alertes actives</span><strong id="socAlerts">0</strong></article>
+                    <article><span>Dernière analyse</span><strong id="socLastRun">-</strong></article>
+                </div>
+                <div class="soc-grid soc-grid-secondary">
+                    <article><span>Alertes Suricata</span><strong id="socNetworkAlerts">0</strong></article>
+                    <article><span>Machines en ligne</span><strong id="socOnlineHosts">0</strong></article>
+                    <article><span>Services OK</span><strong id="socOnlineServices">0</strong></article>
+                    <article><span>Utilisateurs actifs</span><strong id="socOnlineUsers">0</strong></article>
+                </div>
+                <div class="soc-actions">
+                    <button type="button" class="primary-action small" id="simulateAttack">Simuler 3 échecs</button>
+                    <button type="button" class="secondary-action" id="simulateSuricata">Simuler alerte Suricata</button>
+                    <button type="button" class="secondary-action" id="runAnalysis">Relancer l'analyse</button>
+                    <button type="button" class="danger-action" id="clearLogs">Vider les logs</button>
+                </div>
+                <div class="collector-grid">
+                    <article>
+                        <h3>Source 1 - Windows Server</h3>
+                        <p>Récupère les événements de sécurité, surtout l'Event ID 4625 pour les connexions refusées.</p>
+                    </article>
+                    <article>
+                        <h3>Source 2 - Suricata</h3>
+                        <p>Lit <code>/var/log/suricata/eve.json</code> pour remonter les alertes réseau IDS.</p>
+                    </article>
+                    <article>
+                        <h3>Source 3 - Uptime Kuma</h3>
+                        <p>Surveille les machines et services par ping, TCP ou HTTP.</p>
+                    </article>
+                </div>
+                <div class="script-panel">
+                    <h3>Script d'analyse utilisé</h3>
+                    <pre><code>Pour chaque utilisateur et chaque adresse IP:
+  compter les LOGIN_FAILED sur les 5 dernières minutes
+  si le total est supérieur ou égal à 3:
+    créer une alerte BRUTE_FORCE_SUSPECTED
+    afficher le compte, l'IP source et les horodatages
+
+Pour chaque événement Suricata:
+  lire eve.json ligne par ligne
+  garder event_type == "alert"
+  remonter signature, IP source, IP destination et sévérité
+
+Pour chaque machine Kuma:
+  récupérer l'état UP/DOWN
+  créer une alerte si un service critique tombe</code></pre>
+                </div>
+                <div class="alert-list" id="alertList"></div>
+            </section>
+
+            <section class="tab-panel" id="logs" data-admin-only="true">
+                <div class="panel-heading">
+                    <h2>Logs d'authentification</h2>
+                    <p>Journal local des connexions réussies et refusées. Accessible uniquement au compte admin.</p>
+                </div>
+                <div class="log-table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Utilisateur</th>
+                                <th>Source</th>
+                                <th>Résultat</th>
+                                <th>Détail</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logRows"></tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+    </div>
+
+    <script src="intranet.js"></script>
+</body>
+</html>
