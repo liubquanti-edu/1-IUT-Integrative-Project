@@ -18,7 +18,7 @@
             </div>
 
             <p class="login-intro">
-                Portail interne du site commercial et comptable. Connexion réservée aux comptes du domaine.
+                Portail d'exploitation Dale & Dawson: supervision, SOC, annuaire et suivi des services critiques.
             </p>
 
             <form class="login-form" id="loginForm">
@@ -33,27 +33,24 @@
                         <input type="checkbox" id="rememberUser">
                         <span>Mémoriser l'identifiant</span>
                     </label>
-                    <button type="button" class="link-button" id="showDemoAccounts">Comptes de test</button>
                 </div>
 
                 <p class="login-error" id="loginError" role="alert"></p>
                 <button class="primary-action" type="submit">Se connecter</button>
             </form>
 
-            <div class="demo-accounts" id="demoAccounts" hidden>
-                <strong>Comptes de démonstration</strong>
-                <span>admin.reseau / DndAdmin204!</span>
-                <span>responsable.dale / Direction204!</span>
-                <span>albert.wesker / Employe204!</span>
+            <div class="login-note">
+                <strong>Accès domaine</strong>
+                <span>Comptes actifs: administrateur SOC et trois clients métier.</span>
             </div>
         </section>
 
         <aside class="login-status">
             <p class="eyebrow">Surveillance</p>
-            <h2>Mini SOC actif</h2>
+            <h2>SOC connecté</h2>
             <p>
-                Chaque connexion est journalisée. Les échecs répétés déclenchent une alerte visible
-                dans l'onglet SOC après authentification.
+                Suricata, EveBox, Kuma et les logs d'authentification intranet sont corrélés dans
+                une seule interface d'exploitation.
             </p>
             <div class="status-grid">
                 <div><strong id="preLoginEvents">0</strong><span>événements</span></div>
@@ -75,6 +72,7 @@
                 <button class="nav-item" data-tab="messages">Messages</button>
                 <button class="nav-item" data-tab="support">Support</button>
                 <button class="nav-item" data-tab="monitoring">Supervision</button>
+                <button class="nav-item" data-tab="network">Réseau DHCP</button>
                 <button class="nav-item soc-link" data-tab="soc" data-admin-only="true">SOC</button>
                 <button class="nav-item" data-tab="logs" data-admin-only="true">Logs</button>
             </nav>
@@ -88,7 +86,10 @@
                     <h1 id="welcomeTitle">Bienvenue</h1>
                 </div>
                 <div class="session-card">
-                    <span id="sessionRole">Role</span>
+                    <div>
+                        <span id="sessionRole">Role</span>
+                        <small id="sessionMeta">LDAP AD</small>
+                    </div>
                     <button type="button" id="logoutButton">Déconnexion</button>
                 </div>
             </header>
@@ -96,28 +97,28 @@
             <section class="tab-panel active" id="dashboard">
                 <div class="panel-heading">
                     <h2>Tableau de bord interne</h2>
-                    <p>Vue rapide des services utiles aux bureaux Dale & Dawson.</p>
+                    <p>Vue rapide des collecteurs, services, VLAN et événements actifs.</p>
                 </div>
                 <div class="kpi-grid">
-                    <article><span>Documents ouverts</span><strong>18</strong><em>Direction, comptabilité, modèles</em></article>
-                    <article><span>Tickets actifs</span><strong>3</strong><em>Un incident imprimante en priorité moyenne</em></article>
-                    <article><span>Services critiques</span><strong>7/7</strong><em>AD, DNS, DHCP, Web, PBX, IDS, Firewall</em></article>
-                    <article><span>Dernière sauvegarde</span><strong>08:10</strong><em>Partages communs et configuration web</em></article>
+                    <article><span>Suricata</span><strong id="dashSuricata">-</strong><em>Alertes IDS depuis eve.json</em></article>
+                    <article><span>Services OK</span><strong id="dashServices">-</strong><em>Contrôles HTTP, TCP et ping</em></article>
+                    <article><span>Collecteurs</span><strong id="dashCollectors">-</strong><em>EveBox et Kuma</em></article>
+                    <article><span>VLAN suivis</span><strong id="dashVlans">-</strong><em>Téléphonie, serveurs, Wi-Fi, clients</em></article>
                 </div>
                 <div class="notice-board">
                     <article>
-                        <h3>Message direction</h3>
-                        <p>Les modèles de devis 2026 sont disponibles dans le dossier Commun. Les factures validées restent dans l'espace Comptabilité.</p>
+                        <h3>Etat exploitation</h3>
+                        <p>Les états affichés proviennent maintenant de l'API SOC locale, de Suricata et des contrôles réseau.</p>
                     </article>
                     <article>
-                        <h3>Rappel sécurité</h3>
-                        <p>Ne jamais communiquer son mot de passe. Après trois erreurs rapprochées, une alerte SOC est générée automatiquement.</p>
+                        <h3>DHCP et supervision</h3>
+                        <p>Pour les équipements à adresse dynamique, Kuma doit viser des noms DNS ou des réservations DHCP. Le SOC affiche aussi les hôtes observés par VLAN.</p>
                     </article>
                 </div>
                 <div class="panel-block">
                     <div class="panel-heading compact">
                         <h3>Présence utilisateurs</h3>
-                        <p>Simulation de présence basée sur les dernières connexions au portail.</p>
+                        <p>Présence basée sur les dernières connexions collectées par l'intranet.</p>
                     </div>
                     <div class="presence-grid" id="presenceGrid"></div>
                 </div>
@@ -126,13 +127,13 @@
             <section class="tab-panel" id="directory">
                 <div class="panel-heading">
                     <h2>Annuaire interne</h2>
-                    <p>Utilisateurs et extensions utiles pour les bureaux.</p>
+                    <p>Comptes actifs: un administrateur SOC, un responsable et deux employés.</p>
                 </div>
-                <div class="directory-list">
-                    <article><strong>Albert Wesker</strong><span>Commercial - extension 100 - albert.wesker@dnd.com</span></article>
-                    <article><strong>Chris Redfield</strong><span>Comptabilité - extension 200 - chris.redfield@dnd.com</span></article>
-                    <article><strong>Leon Kennedy</strong><span>Commercial - extension 300 - leon.kennedy@dnd.com</span></article>
-                    <article><strong>Responsable Dale</strong><span>Direction - extension 101 - responsable.dale@dnd.com</span></article>
+                <div class="directory-list" id="directoryList">
+                    <article><strong>Administrateur SOC</strong><span>Administration - accès SOC, logs et supervision - admin@dnd.com</span></article>
+                    <article><strong>Albert Wesker</strong><span>Responsable - accès intranet avancé - albert.wesker@dnd.com</span></article>
+                    <article><strong>Chris Redfield</strong><span>Employé - accès intranet standard - chris.redfield@dnd.com</span></article>
+                    <article><strong>Léon Kennedy</strong><span>Employé - accès intranet standard - leon.kennedy@dnd.com</span></article>
                 </div>
             </section>
 
@@ -168,8 +169,8 @@
                 </div>
                 <div class="ticket-list">
                     <article><strong>#INC-204-018</strong><span>Imprimante VLAN 60 - toner faible - priorité moyenne</span></article>
-                    <article><strong>#REQ-204-022</strong><span>Création d'un accès dossier Employés pour Leon Kennedy</span></article>
-                    <article><strong>#SEC-204-031</strong><span>Vérification de trois échecs de connexion sur albert.wesker</span></article>
+                    <article><strong>#REQ-204-022</strong><span>Finaliser les identifiants définitifs des trois comptes clients</span></article>
+                    <article><strong>#SEC-204-031</strong><span>Vérifier les échecs de connexion remontés dans le SOC</span></article>
                 </div>
             </section>
 
@@ -181,42 +182,61 @@
                 <div class="service-grid" id="serviceGrid"></div>
                 <div class="soc-actions">
                     <button type="button" class="primary-action small" id="refreshMonitoring">Actualiser les états</button>
-                    <button type="button" class="secondary-action" id="togglePrinterState">Simuler panne imprimante</button>
-                    <button type="button" class="danger-action" id="toggleFreepbxState">Simuler panne FreePBX</button>
+                    <a class="secondary-action link-action" href="http://dnd.com:3001/" target="_blank" rel="noreferrer">Ouvrir Kuma</a>
+                    <a class="secondary-action link-action" href="https://dnd.com:5636/" target="_blank" rel="noreferrer">Ouvrir EveBox</a>
                 </div>
                 <div class="kuma-plan">
                     <article>
-                        <h3>Ce qu'on installe sur le serveur</h3>
+                        <h3>Kuma et DHCP</h3>
                         <p>
-                            Pour une vraie supervision, le plus simple est d'installer Uptime Kuma sur le serveur Linux
-                            puis de créer un monitor par machine ou service: ping pour les hôtes, TCP pour les ports,
-                            HTTP pour les interfaces web.
+                            Kuma ne découvre pas seul les baux DHCP. Pour les téléphones et clients, il faut privilégier
+                            des réservations DHCP ou des noms DNS stables. Le SOC complète avec une vue des hôtes observés
+                            par VLAN.
                         </p>
-                        <pre><code>docker volume create uptime-kuma
-docker run -d --restart=unless-stopped \
-  -p 3001:3001 \
-  -v uptime-kuma:/app/data \
-  --name uptime-kuma \
-  louislam/uptime-kuma:2</code></pre>
                     </article>
                     <article>
-                        <h3>Contrôles à créer</h3>
+                        <h3>Cibles suivies</h3>
                         <ul>
-                            <li>Ping <code>192.168.40.100</code> pour Windows Server.</li>
-                            <li>TCP <code>192.168.40.100:53</code> pour DNS.</li>
-                            <li>TCP <code>192.168.30.10:5060</code> pour SIP/FreePBX.</li>
-                            <li>HTTP <code>http://192.168.40.20:5636</code> pour EveBox.</li>
-                            <li>HTTP <code>http://192.168.30.10/admin</code> pour FreePBX.</li>
-                            <li>Ping <code>192.168.60.10</code> pour imprimante.</li>
+                            <li>Windows Server: AD, DNS et DHCP.</li>
+                            <li>Serveur téléphonique: FreePBX.</li>
+                            <li>Kuma ne suit plus que ces quatre moniteurs de base.</li>
+                            <li>Le reste reste visible dans le SOC, pas dans Kuma.</li>
                         </ul>
                     </article>
                 </div>
             </section>
 
+            <section class="tab-panel" id="network">
+                <div class="panel-heading">
+                    <h2>Réseau DHCP et VLAN</h2>
+                    <p>Cartographie opérationnelle des scopes DHCP et hôtes observés par le serveur Linux.</p>
+                </div>
+                <div class="vlan-grid" id="vlanGrid"></div>
+                <div class="panel-block">
+                    <div class="panel-heading compact">
+                        <h3>Hôtes observés</h3>
+                        <p>Vue issue de la table ARP/voisinage du serveur et des flux récents Suricata.</p>
+                    </div>
+                    <div class="host-table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>IP</th>
+                                    <th>VLAN estimé</th>
+                                    <th>Source</th>
+                                    <th>Etat</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dhcpRows"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
             <section class="tab-panel" id="soc" data-admin-only="true">
                 <div class="panel-heading">
-                    <h2>Mini SOC - authentification</h2>
-                    <p>Détection locale des tentatives de connexion erronées. Onglet réservé à l'administrateur.</p>
+                    <h2>SOC - collecteurs connectés</h2>
+                    <p>Suricata, EveBox, Kuma, uptime et logs d'authentification intranet.</p>
                 </div>
                 <div class="soc-grid">
                     <article><span>Connexions réussies</span><strong id="socSuccess">0</strong></article>
@@ -231,41 +251,44 @@ docker run -d --restart=unless-stopped \
                     <article><span>Utilisateurs actifs</span><strong id="socOnlineUsers">0</strong></article>
                 </div>
                 <div class="soc-actions">
-                    <button type="button" class="primary-action small" id="simulateAttack">Simuler 3 échecs</button>
-                    <button type="button" class="secondary-action" id="simulateSuricata">Simuler alerte Suricata</button>
                     <button type="button" class="secondary-action" id="runAnalysis">Relancer l'analyse</button>
                     <button type="button" class="danger-action" id="clearLogs">Vider les logs</button>
                 </div>
                 <div class="collector-grid">
                     <article>
-                        <h3>Source 1 - Windows Server</h3>
-                        <p>Récupère les événements de sécurité, surtout l'Event ID 4625 pour les connexions refusées.</p>
+                        <h3>Authentification intranet</h3>
+                        <p>Journalise les connexions réussies, refusées et les refus d'accès métier.</p>
                     </article>
                     <article>
-                        <h3>Source 2 - Suricata</h3>
+                        <h3>Suricata / EveBox</h3>
                         <p>Lit <code>/var/log/suricata/eve.json</code> pour remonter les alertes réseau IDS.</p>
                     </article>
                     <article>
-                        <h3>Source 3 - Uptime Kuma</h3>
-                        <p>Surveille les machines et services par ping, TCP ou HTTP.</p>
+                        <h3>Uptime Kuma</h3>
+                        <p>Surveille les services stables; les équipements DHCP doivent passer par DNS ou réservation.</p>
                     </article>
                 </div>
-                <div class="script-panel">
-                    <h3>Script d'analyse utilisé</h3>
-                    <pre><code>Pour chaque utilisateur et chaque adresse IP:
-  compter les LOGIN_FAILED sur les 5 dernières minutes
-  si le total est supérieur ou égal à 3:
-    créer une alerte BRUTE_FORCE_SUSPECTED
-    afficher le compte, l'IP source et les horodatages
-
-Pour chaque événement Suricata:
-  lire eve.json ligne par ligne
-  garder event_type == "alert"
-  remonter signature, IP source, IP destination et sévérité
-
-Pour chaque machine Kuma:
-  récupérer l'état UP/DOWN
-  créer une alerte si un service critique tombe</code></pre>
+                <div class="embedded-consoles">
+                    <article>
+                        <div class="console-heading">
+                            <div>
+                                <span>Kuma</span>
+                                <h3>Disponibilité services</h3>
+                            </div>
+                            <a href="/dashboard" target="_blank" rel="noreferrer">Plein écran</a>
+                        </div>
+                        <iframe title="Interface Uptime Kuma" src="/dashboard"></iframe>
+                    </article>
+                    <article>
+                        <div class="console-heading">
+                            <div>
+                                <span>EveBox</span>
+                                <h3>Alertes Suricata</h3>
+                            </div>
+                            <a href="/evebox/" target="_blank" rel="noreferrer">Plein écran</a>
+                        </div>
+                        <iframe title="Interface EveBox" src="/evebox/"></iframe>
+                    </article>
                 </div>
                 <div class="alert-list" id="alertList"></div>
             </section>
