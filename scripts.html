@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Scripts Bash simples de cybersécurité Dale & Dawson.">
+    <title>Scripts Bash — Dale & Dawson</title>
+    <link rel="stylesheet" href="site-assets/site.css">
+</head>
+<body>
+<div class="progress"></div>
+<header class="header">
+    <nav class="nav">
+        <a class="brand" href="index.html"><span class="brand-mark">D&D</span>Dale & Dawson</a>
+        <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+        <div class="nav-links">
+            <a href="index.html">Accueil</a><a href="architecture.html">Architecture</a>
+            <a href="services.html">Services</a><a href="security.html">Cybersécurité</a>
+            <a href="report.html">Rapport</a><a class="active" href="scripts.html">Scripts</a>
+            <a class="console" href="intranet.html">Console SOC</a>
+        </div>
+    </nav>
+</header>
+
+<main>
+    <section class="hero compact">
+        <div>
+            <p class="eyebrow reveal">Bash · Automatisation · Cybersécurité</p>
+            <h1 class="reveal">Peu de code, <span>un rôle précis.</span></h1>
+            <p class="lead reveal">Les contrôles communs sont regroupés dans un seul script. Les autres fichiers sont de petits lanceurs faciles à lire et à présenter.</p>
+        </div>
+        <div class="terminal reveal">
+            <div class="bar">● ● ● &nbsp; dnd-security-tools</div>
+            <div><span class="info">login</span> &nbsp;&nbsp;&nbsp;&nbsp;échecs de connexion</div>
+            <div><span class="info">suricata</span> &nbsp;résumé des alertes</div>
+            <div><span class="info">integrity</span> contrôle SHA-256</div>
+            <div><span class="info">ports</span> &nbsp;&nbsp;&nbsp;&nbsp;audit TCP</div>
+            <div><span class="info">collect</span> &nbsp;&nbsp;données du mini-SOC</div>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="section-head reveal">
+            <h2>Organisation <span>simplifiée.</span></h2>
+            <p>Trois familles suffisent : contrôles SOC, antivirus et événements physiques. systemd lance automatiquement les actions périodiques.</p>
+        </div>
+        <div class="grid three">
+            <article class="card reveal"><span class="card-number">01 / SOC</span><h3>dnd-security-tools</h3><p>Regroupe cinq contrôles dans un seul fichier.</p></article>
+            <article class="card reveal"><span class="card-number">02 / ANTIVIRUS</span><h3>run-antivirus-scan</h3><p>Analyse n’importe quel dossier avec ClamAV.</p></article>
+            <article class="card reveal"><span class="card-number">03 / PHYSIQUE</span><h3>physical-link-monitor</h3><p>Détecte les changements du câble Ethernet.</p></article>
+        </div>
+    </section>
+
+    <section class="section script-documentation">
+        <article class="code-card reveal">
+            <div class="code-copy">
+                <span class="card-number">CONNEXIONS INTRANET · CHAQUE MINUTE</span>
+                <h2>Ban après cinq échecs en une minute</h2>
+                <p><b>Entrée :</b> journal texte des connexions échouées.<br><b>Traitement :</b> compte les échecs de la dernière minute pour chaque IP.<br><b>Sortie :</b> ajoute l’IP au blocage Apache et remonte une alerte BAN dans le SOC.</p>
+                <p><code>/usr/local/sbin/intranet-login-monitor</code></p>
+            </div>
+            <pre><code>#!/bin/bash
+
+LOG="/var/log/dnd-site/failed-login.log"
+BLOCKED="/var/lib/dnd-site/blocked-ips.map"
+ALERTS="/var/lib/dnd-site/ban-alerts.log"
+CUTOFF="$(date -d '1 minute ago' +%s)"
+
+[ -f "$LOG" ] || exit 0
+
+declare -A FAILURES
+
+while read -r time ip user; do
+  timestamp="$(date -d "$time" +%s)" || continue
+  [ "$timestamp" -ge "$CUTOFF" ] &amp;&amp;
+    ((FAILURES["$ip"]++))
+done &lt; "$LOG"
+
+# À partir de 5 : BAN + alerte SOC.</code></pre>
+        </article>
+
+        <article class="code-card reveal">
+            <div class="code-copy">
+                <span class="card-number">SURICATA · TOUTES LES 5 MINUTES</span>
+                <h2>Résumer les alertes IDS</h2>
+                <p><b>Entrée :</b> les 10 000 derniers événements EVE.<br><b>Traitement :</b> garde les alertes et compte les signatures.<br><b>Sortie :</b> résumé JSON pour le SOC.</p>
+                <p><code>dnd-security-tools suricata</code></p>
+            </div>
+            <pre><code>suricata_summary() {
+  tail -n 10000 /var/log/suricata/eve.json |
+    jq -s '
+      [.[] | select(.event_type=="alert")] as $a |
+      {
+        alertes: ($a|length),
+        top: ($a|group_by(.alert.signature)
+          | map({nom:.[0].alert.signature,
+                 nombre:length})
+          | sort_by(-.nombre)|.[0:5])
+      }
+    ' &gt; /var/lib/dnd-soc/suricata-summary.json
+}</code></pre>
+        </article>
+
+        <article class="code-card reveal">
+            <div class="code-copy">
+                <span class="card-number">INTÉGRITÉ · CHAQUE HEURE</span>
+                <h2>Détecter une configuration modifiée</h2>
+                <p><b>Entrée :</b> configurations Apache, Suricata, ClamAV et USB.<br><b>Traitement :</b> compare leurs empreintes SHA-256.<br><b>Sortie :</b> état OK ou alerte.</p>
+                <p><code>dnd-security-tools integrity</code></p>
+            </div>
+            <pre><code>integrity_check() {
+  result="$(sha256sum -c "$baseline" 2&gt;&amp;1)"
+
+  if [ "$?" -eq 0 ]; then
+    state="OK"
+  else
+    state="ALERTE"
+    logger -t integrity-monitor "$result"
+  fi
+
+  echo "$state"
+}</code></pre>
+        </article>
+
+        <article class="code-card reveal">
+            <div class="code-copy">
+                <span class="card-number">PORTS TCP · TOUTES LES 10 MINUTES</span>
+                <h2>Repérer un port inattendu</h2>
+                <p><b>Entrée :</b> ports TCP en écoute et liste autorisée.<br><b>Traitement :</b> compare les deux listes.<br><b>Sortie :</b> ports inconnus dans le journal et le SOC.</p>
+                <p><code>dnd-security-tools ports</code></p>
+            </div>
+            <pre><code>port_check() {
+  ports="$(ss -H -lnt |
+    awk '{sub(/^.*:/,"",$4);print $4}' |
+    sort -nu)"
+
+  unexpected="$(comm -23 \
+    &lt;(echo "$ports") \
+    &lt;(sort -nu "$allowlist"))"
+
+  [ -n "$unexpected" ] &amp;&amp;
+    logger -t port-audit \
+      "PORT INATTENDU : $unexpected"
+}</code></pre>
+        </article>
+
+        <article class="code-card reveal">
+            <div class="code-copy">
+                <span class="card-number">ANTIVIRUS · DIMANCHE + USB</span>
+                <h2>Utiliser un seul moteur d’analyse</h2>
+                <p><b>Entrée :</b> un ou plusieurs dossiers.<br><b>Traitement :</b> analyse avec le démon ClamAV.<br><b>Sortie :</b> propre, menace ou erreur dans le journal.</p>
+                <p><code>run-antivirus-scan NOM_JOURNAL DOSSIER</code></p>
+            </div>
+            <pre><code>result="$(clamdscan --fdpass --infected \
+  --multiscan --no-summary -- "$@" 2&gt;&amp;1)"
+code=$?
+
+if [ "$code" -eq 0 ]; then
+  logger -t "$journal" "Aucune menace"
+elif [ "$code" -eq 1 ]; then
+  logger -t "$journal" -p auth.crit \
+    "MENACE DÉTECTÉE : $result"
+else
+  logger -t "$journal" -p auth.err \
+    "Erreur : $result"
+fi</code></pre>
+        </article>
+
+        <article class="code-card reveal">
+            <div class="code-copy">
+                <span class="card-number">LANCEURS · 2 LIGNES</span>
+                <h2>Ne pas casser les timers systemd</h2>
+                <p>Les anciens noms restent disponibles, mais ils ne dupliquent plus la logique. Ils appellent simplement le script regroupé.</p>
+            </div>
+            <pre><code>#!/bin/bash
+exec /usr/local/sbin/dnd-security-tools login
+
+# Même principe pour :
+# suricata, integrity, ports et collect.</code></pre>
+        </article>
+    </section>
+
+    <section class="section">
+        <div class="cta reveal">
+            <div><h2>Voir les résultats produits</h2><p>Alertes, capteurs, antivirus et états sont visibles dans le mini-SOC.</p></div>
+            <a class="button primary" href="intranet.html">Ouvrir le mini-SOC →</a>
+        </div>
+    </section>
+</main>
+<footer class="footer"><div class="footer-grid"><strong>Dale & Dawson · Scripts Bash</strong><a href="report.html">Retour au rapport →</a></div></footer>
+<script src="site-assets/site.js"></script>
+</body>
+</html>

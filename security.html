@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Cybersécurité, supervision et antivirus de Dale & Dawson."><title>Cybersécurité — Dale & Dawson</title><link rel="stylesheet" href="site-assets/site.css"></head>
+<body><div class="progress"></div>
+<header class="header"><nav class="nav"><a class="brand" href="index.html"><span class="brand-mark">D&D</span>Dale & Dawson</a><button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button><div class="nav-links"><a href="index.html">Accueil</a><a href="architecture.html">Architecture</a><a href="services.html">Services</a><a class="active" href="security.html">Cybersécurité</a><a href="report.html">Rapport</a><a href="scripts.html">Scripts</a><a class="language" href="english.html">EN</a><a class="console" href="intranet.html">Console SOC</a></div></nav></header>
+<main>
+    <section class="hero compact"><div><p class="eyebrow reveal">Couche 03 · Défense</p><h1 class="reveal">Prévenir. Détecter. <span>Comprendre.</span></h1><p class="lead reveal">La sécurité combine protections réseau, contrôle des identités, antivirus, supervision et traces exploitables.</p><div class="actions reveal"><a class="button primary" href="intranet.html">Ouvrir la console SOC →</a><a class="button ghost" href="/evebox/">Voir EveBox</a></div></div><div class="terminal reveal"><div class="bar">● ● ● &nbsp; security/events.log</div><div><span class="ok">ALLOW</span> trusted DHCP server</div><div><span class="info">WATCH</span> Suricata traffic inspection</div><div><span class="ok">CLEAN</span> ClamAV signatures updated</div><div><span class="info">AUDIT</span> USB device connected</div><div><span class="info">AUDIT</span> ethernet link state changed</div></div></section>
+    <section class="section"><div class="section-head reveal"><h2>Une défense en <span>profondeur.</span></h2><p>Aucun outil ne suffit seul. Les contrôles se complètent de la couche physique jusqu’aux applications.</p></div>
+        <div class="grid three">
+            <article class="card reveal"><span class="card-number">PRÉVENTION</span><h3>Réduire l’exposition</h3><p>VLAN, ports access, filtrage firewall, droits AD et administration SSH par clés.</p></article>
+            <article class="card reveal"><span class="card-number">DÉTECTION</span><h3>Identifier l’anormal</h3><p>Suricata analyse les flux, EveBox présente les alertes et les journaux révèlent les échecs répétés.</p></article>
+            <article class="card reveal"><span class="card-number">RÉPONSE</span><h3>Conserver les preuves</h3><p>Les événements sont horodatés et centralisés afin d’expliquer l’incident et décider d’une action.</p></article>
+        </div>
+    </section>
+    <section class="section">
+        <div class="section-head reveal"><h2>Contrôles <span>mis en œuvre.</span></h2><p>La configuration couvre aussi les branchements physiques et les supports amovibles.</p></div>
+        <div class="grid two">
+            <article class="card reveal"><span class="card-number">RÉSEAU</span><h3>DHCP Snooping</h3><p>Seuls les ports de confiance peuvent fournir des réponses DHCP. La limitation de débit réduit le risque de starvation.</p></article>
+            <article class="card reveal"><span class="card-number">IDENTITÉ</span><h3>Échecs d’authentification</h3><p>Les tentatives incorrectes répétées sont journalisées et peuvent déclencher une alerte d’investigation.</p></article>
+            <article class="card reveal"><span class="card-number">ANTIVIRUS</span><h3>ClamAV automatisé</h3><p>Signatures mises à jour chaque heure, analyse hebdomadaire et contrôle automatique des volumes USB montés.</p></article>
+            <article class="card reveal"><span class="card-number">PHYSIQUE</span><h3>Événements matériels</h3><p>Les connexions et déconnexions USB ainsi que les changements d’état du câble Ethernet sont enregistrés.</p></article>
+        </div>
+    </section>
+    <section class="section visual-split"><img class="screenshot reveal" src="images/Capture d’écran du 2026-06-16 08-24-34.png" alt="Alertes de cybersécurité dans EveBox"><div class="content-panel reveal"><p class="eyebrow">Investigation</p><h2>Une alerte doit raconter une histoire.</h2><p>Source, destination, date, signature et contexte permettent de distinguer un test attendu d’un événement réellement suspect.</p><div class="actions"><a class="button ghost" href="report.html#securite">Lire l’analyse des attaques</a></div></div></section>
+    <section class="section"><div class="cta reveal"><div><h2>Accéder aux preuves et au bilan</h2><p>Le rapport complet documente aussi les limites et améliorations possibles.</p></div><a class="button primary" href="report.html">Ouvrir le rapport →</a></div></section>
+</main>
+<footer class="footer"><div class="footer-grid"><strong>Dale & Dawson · Cybersécurité</strong><a href="intranet.html">Console SOC →</a></div></footer><script src="site-assets/site.js"></script></body></html>

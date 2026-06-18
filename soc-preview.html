@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Connexion à la console</title>
+    <style>
+        body{display:grid;place-items:center;min-height:100vh;margin:0;background:#f4f7fa;color:#172033;font:15px Arial,sans-serif}
+        div{max-width:420px;padding:24px;text-align:center}strong,small{display:block}small{margin-top:8px;color:#667085}
+    </style>
+</head>
+<body>
+<div><strong id="status">Connexion sécurisée à la console…</strong><small>Accès réservé à l’administrateur de l’intranet.</small></div>
+<script>
+const target = new URLSearchParams(location.search).get("target");
+const status = document.querySelector("#status");
+
+async function credentials() {
+    const response = await fetch("api/soc.php?action=preview-access", { cache: "no-store" });
+    if (!response.ok) throw new Error("Session administrateur requise");
+    return response.json();
+}
+
+async function connectEveBox(auth) {
+    const body = new URLSearchParams(auth);
+    const response = await fetch("/evebox/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body,
+        credentials: "include"
+    });
+    if (!response.ok) throw new Error("Connexion EveBox refusée");
+    location.replace("/evebox/");
+}
+
+async function connectKuma(auth) {
+    await new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "/socket.io/socket.io.js";
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+    });
+    const socket = io({ reconnection: false, timeout: 5000 });
+    socket.emit("login", auth, (result) => {
+        if (!result.ok) {
+            status.textContent = "Connexion Kuma refusée";
+            socket.close();
+            return;
+        }
+        localStorage.remember = "1";
+        localStorage.token = result.token;
+        socket.close();
+        location.replace("/dashboard");
+    });
+}
+
+credentials()
+    .then((auth) => target === "evebox" ? connectEveBox(auth) : connectKuma(auth))
+    .catch((error) => status.textContent = error.message);
+</script>
+</body>
+</html>

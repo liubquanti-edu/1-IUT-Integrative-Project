@@ -38,6 +38,7 @@ const panels = document.querySelectorAll(".tab-panel");
 let currentSession = null;
 let serverSocData = null;
 let users = {};
+let serverScripts = [];
 
 async function fetchServerSoc() {
     try {
@@ -62,6 +63,34 @@ async function fetchUsers() {
         console.warn("Liste utilisateurs indisponible", error);
         users = {};
         return users;
+    }
+}
+
+async function fetchScripts() {
+    if (!currentSession?.isAdmin) return [];
+    try {
+        const response = await fetch(`${SOC_API}?action=scripts`, { cache: "no-store" });
+        if (!response.ok) throw new Error(`Scripts API ${response.status}`);
+        const payload = await response.json();
+        serverScripts = payload.scripts || [];
+        return serverScripts;
+    } catch (error) {
+        console.warn("Scripts indisponibles", error);
+        serverScripts = [];
+        return [];
+    }
+}
+
+async function renderPreviewAccess() {
+    const target = document.querySelector("#previewCredentials");
+    if (!target || !currentSession?.isAdmin) return;
+    try {
+        const response = await fetch(`${SOC_API}?action=preview-access`, { cache: "no-store" });
+        if (!response.ok) throw new Error("Accès refusé");
+        const access = await response.json();
+        target.innerHTML = `<code>${escapeHtml(access.username)}</code> / <code>${escapeHtml(access.password)}</code>`;
+    } catch {
+        target.textContent = "Identifiants indisponibles";
     }
 }
 
@@ -207,6 +236,27 @@ function formatDate(iso) {
     }).format(new Date(iso));
 }
 
+function escapeHtml(value) {
+    return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}
+
+function explainSystemEvent(message) {
+    const text = String(message || "");
+    const device = text.match(/device=([^\s]+)/)?.[1] || "périphérique";
+    if (text.includes("usb-connected")) return `Clé ou périphérique USB branché (${device}).`;
+    if (text.includes("usb-disconnected")) return `Périphérique USB débranché (${device}).`;
+    if (text.includes("ethernet-connected")) return `Câble réseau connecté sur ${device}.`;
+    if (text.includes("ethernet-disconnected")) return `Câble réseau déconnecté sur ${device}.`;
+    if (text.includes("MENACE DÉTECTÉE")) return "ClamAV a détecté un fichier suspect. Une vérification manuelle est nécessaire.";
+    if (text.includes("aucune menace")) return "Analyse terminée : aucun fichier malveillant détecté.";
+    return text;
+}
+
 function vlanForIp(ip) {
     const match = String(ip || "").match(/^192\.168\.(\d+)\./);
     if (!match) return "Hors plan";
@@ -219,11 +269,95 @@ function renderDashboard() {
     const monitors = serverSocData?.monitors || [];
     const services = monitors.filter((target) => ["Service", "Application", "Serveur"].includes(target.kind));
     const servicesUp = services.filter((target) => target.state === "UP").length;
-    const collectorsUp = [serverSocData?.evebox?.state, serverSocData?.kuma?.state].filter((state) => state === "UP").length;
-    document.querySelector("#dashSuricata").textContent = String(serverSocData?.suricata?.stats?.alerts ?? "-");
+    const networkAlerts = serverSocData?.suricata?.latestAlerts || [];
+    const authAlerts = serverSocData?.auth?.alerts || [];
+    const serviceAlerts = serverSocData?.serviceAlerts || [];
+    const hostSecurity = serverSocData?.hostSecurity || {};
+    const physicalEvents = hostSecurity?.physical?.events || [];
+    const antivirusEvents = hostSecurity?.antivirus?.events || [];
+    const threats = hostSecurity?.antivirus?.threats || 0;
+    const systemServices = hostSecurity?.services || {};
+    const sensors = [
+        systemServices.suricata,
+        systemServices.clamav,
+        systemServices.freshclam,
+        systemServices.physicalMonitor
+    ];
+    const allHealthy = sensors.every((state) => state === "active") &&
+        serviceAlerts.length === 0 && threats === 0;
+
+    document.querySelector("#dashSuricata").textContent = String(networkAlerts.length);
+    document.querySelector("#dashThreats").textContent = String(threats);
+    document.querySelector("#dashPhysical").textContent = String(physicalEvents.length);
     document.querySelector("#dashServices").textContent = services.length ? `${servicesUp}/${services.length}` : "-";
-    document.querySelector("#dashCollectors").textContent = `${collectorsUp}/2`;
-    document.querySelector("#dashVlans").textContent = String(VLAN_SCOPES.length);
+
+    const health = document.querySelector("#socHealth");
+    health.className = `soc-health ${allHealthy ? "healthy" : "warning"}`;
+    health.innerHTML = `
+        <span class="health-dot"></span>
+        <div>
+            <strong>${allHealthy ? "Protection active — aucune menace antivirus" : "Un élément demande une vérification"}</strong>
+            <small>Suricata ${systemServices.suricata || "inconnu"} · ClamAV ${systemServices.clamav || "inconnu"} · surveillance physique ${systemServices.physicalMonitor || "inconnue"}</small>
+        </div>
+    `;
+
+    const chartData = [
+        { label: "Réseau", value: networkAlerts.length, color: "#285f9f" },
+        { label: "Authentification", value: authAlerts.length, color: "#c7354a" },
+        { label: "Physique", value: physicalEvents.length, color: "#b7791f" },
+        { label: "Antivirus", value: antivirusEvents.length, color: "#168a55" }
+    ];
+    const total = chartData.reduce((sum, item) => sum + item.value, 0);
+    let cursor = 0;
+    const stops = chartData.map((item) => {
+        const start = total ? cursor / total * 360 : 0;
+        cursor += item.value;
+        const end = total ? cursor / total * 360 : 0;
+        return `${item.color} ${start}deg ${end}deg`;
+    });
+    document.querySelector("#eventDonut").style.background =
+        total ? `conic-gradient(${stops.join(",")})` : "conic-gradient(#d9e1ea 0deg 360deg)";
+    document.querySelector("#donutTotal").textContent = String(total);
+    document.querySelector("#eventLegend").innerHTML = chartData.map((item) => `
+        <span><i style="background:${item.color}"></i>${item.label}<b>${item.value}</b></span>
+    `).join("");
+
+    const max = Math.max(1, ...chartData.map((item) => item.value));
+    document.querySelector("#activityChart").innerHTML = chartData.map((item) => `
+        <div class="bar-row">
+            <span>${item.label}</span>
+            <div><i style="width:${Math.max(4, item.value / max * 100)}%;background:${item.color}"></i></div>
+            <b>${item.value}</b>
+        </div>
+    `).join("");
+
+    const explained = [
+        ...networkAlerts.slice(0, 2).map((alert) => ({
+            type: "Réseau",
+            level: alert.severity,
+            title: alert.signature,
+            detail: `${alert.src} → ${alert.dest}. Suricata a reconnu une signature réseau.`
+        })),
+        ...serviceAlerts.slice(0, 2).map((alert) => ({
+            type: "Service",
+            level: "high",
+            title: alert.name || alert.title,
+            detail: "Le contrôle de disponibilité ne reçoit pas la réponse attendue."
+        })),
+        ...physicalEvents.slice(0, 2).map((event) => ({
+            type: "Physique",
+            level: event.priority <= 3 ? "high" : "medium",
+            title: "Changement matériel détecté",
+            detail: explainSystemEvent(event.message)
+        }))
+    ].slice(0, 5);
+    document.querySelector("#dashboardAlerts").innerHTML = explained.length
+        ? explained.map((item) => `
+            <article class="${item.level === "high" ? "high" : "medium"}">
+                <span>${item.type}</span><div><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.detail)}</p></div>
+            </article>
+        `).join("")
+        : `<article class="clear"><span>OK</span><div><strong>Aucune alerte prioritaire</strong><p>Les capteurs et services ne signalent rien d’urgent.</p></div></article>`;
 }
 
 function renderLogs() {
@@ -370,7 +504,10 @@ function renderSoc() {
     const localLogs = readLogs();
     const localAlerts = analyzeLogs(localLogs);
     const serverAuth = serverSocData?.auth;
-    const alerts = serverAuth?.alerts || localAlerts;
+    const bans = serverAuth?.bans || [];
+    const alerts = (serverAuth?.alerts || localAlerts).filter((alert) => (
+        !bans.some((ban) => ban.ip === (alert.sourceIp || alert.entries?.[0]?.sourceIp))
+    ));
     const networkAlerts = serverSocData?.suricata?.latestAlerts || readNetworkAlerts();
     const serviceAlerts = serverSocData?.serviceAlerts || MONITORED_TARGETS
         .filter((target) => target.critical && getTargetState(target) !== "UP")
@@ -390,10 +527,15 @@ function renderSoc() {
     const onlineServices = serviceTargets.filter((target) => target.state === "UP");
     const activeUsers = onlineUsers().filter((entry) => entry.online);
     const suricataStats = serverSocData?.suricata?.stats;
+    const hostSecurity = serverSocData?.hostSecurity || {};
+    const systemServices = hostSecurity?.services || {};
+    const antivirusEvents = hostSecurity?.antivirus?.events || [];
+    const physicalEvents = hostSecurity?.physical?.events || [];
+    const securityChecks = hostSecurity?.checks || {};
 
     document.querySelector("#socSuccess").textContent = String(successes);
     document.querySelector("#socFailures").textContent = String(failures);
-    document.querySelector("#socAlerts").textContent = String(alerts.length + networkAlerts.length + serviceAlerts.length);
+    document.querySelector("#socAlerts").textContent = String(bans.length + alerts.length + networkAlerts.length + serviceAlerts.length);
     document.querySelector("#socNetworkAlerts").textContent = String(networkAlerts.length);
     document.querySelector("#socOnlineHosts").textContent = `${onlineTargets.length}/${monitors.length}`;
     document.querySelector("#socOnlineServices").textContent = `${onlineServices.length}/${serviceTargets.length}`;
@@ -404,9 +546,44 @@ function renderSoc() {
         second: "2-digit"
     }).format(new Date());
 
+    const sensors = [
+        ["Suricata", systemServices.suricata, "Analyse le trafic réseau"],
+        ["ClamAV", systemServices.clamav, "Analyse les fichiers"],
+        ["Mises à jour AV", systemServices.freshclam, "Actualise les signatures"],
+        ["Capteurs physiques", systemServices.physicalMonitor, "Observe USB et Ethernet"],
+        ["Échecs intranet", "active", "BAN après 5 échecs en 1 minute"],
+        ["Intégrité", securityChecks.integrity?.state === "OK" ? "active" : "inactive", "Contrôle les configurations"],
+        ["Ports TCP", (securityChecks.ports?.unexpected || []).length === 0 ? "active" : "inactive", "Repère les ports inconnus"],
+        ["EveBox", serverSocData?.evebox?.state === "UP" ? "active" : "inactive", "Présente les alertes IDS"],
+        ["Uptime Kuma", serverSocData?.kuma?.state === "UP" ? "active" : "inactive", "Contrôle la disponibilité"]
+    ];
+    document.querySelector("#sensorStrip").innerHTML = sensors.map(([name, state, detail]) => `
+        <article class="${state === "active" ? "up" : "down"}">
+            <span class="dot ${state === "active" ? "ok" : "down"}"></span>
+            <div><strong>${name}</strong><small>${detail}</small></div>
+        </article>
+    `).join("");
+
+    const renderTimeline = (events, emptyText) => events.length
+        ? events.slice(0, 10).map((event) => `
+            <div class="timeline-event ${event.priority <= 3 ? "danger" : ""}">
+                <time>${formatDate(event.time)}</time>
+                <p>${escapeHtml(explainSystemEvent(event.message))}</p>
+            </div>
+        `).join("")
+        : `<p class="empty-state">${emptyText}</p>`;
+    document.querySelector("#antivirusEvents").innerHTML = renderTimeline(
+        antivirusEvents,
+        `Aucune analyse récente. Signatures : ${escapeHtml(hostSecurity?.antivirus?.signatureDate || "date inconnue")}.`
+    );
+    document.querySelector("#physicalEvents").innerHTML = renderTimeline(
+        physicalEvents,
+        "Aucun branchement ou débranchement récent."
+    );
+
     const alertList = document.querySelector("#alertList");
 
-    if (alerts.length === 0 && networkAlerts.length === 0 && serviceAlerts.length === 0) {
+    if (bans.length === 0 && alerts.length === 0 && networkAlerts.length === 0 && serviceAlerts.length === 0) {
         alertList.innerHTML = `
             <article>
                 <h3>Aucune alerte active</h3>
@@ -417,6 +594,13 @@ function renderSoc() {
         return;
     }
 
+    const banHtml = bans.map((ban) => `
+        <article class="high">
+            <h3>BAN - ${escapeHtml(ban.ip)}</h3>
+            <p><strong>Raison :</strong> ${escapeHtml(ban.reason)} - <strong>Date :</strong> ${formatDate(ban.time)}</p>
+            <button type="button" class="danger-action unban-button" data-ip="${escapeHtml(ban.ip)}">Déban</button>
+        </article>
+    `).join("");
     const authHtml = alerts.map((alert) => `
         <article class="${alert.severity}">
             <h3>AUTH - ${alert.title}</h3>
@@ -445,12 +629,77 @@ function renderSoc() {
             <p>Suricata totalise ${suricataStats?.alerts ?? 0} alertes détectées, ${suricataStats?.packets ?? 0} paquets décodés et ${suricataStats?.rulesLoaded ?? 0} règles chargées.</p>
         </article>
     `;
-    alertList.innerHTML = collectorHtml + authHtml + networkHtml + serviceHtml;
+    alertList.innerHTML = collectorHtml + banHtml + authHtml + networkHtml + serviceHtml;
+}
+
+async function unbanIp(ip) {
+    const response = await fetch(`${SOC_API}?action=unban`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ip })
+    });
+    if (!response.ok) {
+        throw new Error("Déblocage impossible");
+    }
+    await refreshAppData();
+}
+
+function showScript(scriptId) {
+    const script = serverScripts.find((item) => item.id === scriptId) || serverScripts[0];
+    const target = document.querySelector("#scriptExplainer");
+    if (!script || !target) {
+        if (target) target.innerHTML = "<p>Les scripts ne sont pas disponibles pour cette session.</p>";
+        return;
+    }
+    document.querySelectorAll(".script-nav button").forEach((button) => {
+        button.classList.toggle("active", button.dataset.script === script.id);
+    });
+    target.innerHTML = `
+        <div class="script-summary">
+            <div>
+                <span class="script-path">${escapeHtml(script.path)}</span>
+                <h3>${escapeHtml(script.title)}</h3>
+                <p>${escapeHtml(script.purpose)}</p>
+            </div>
+            <div class="demo-command">
+                <span>Commande de démonstration</span>
+                <code>${escapeHtml(script.demo)}</code>
+            </div>
+        </div>
+        <div class="script-flow">
+            ${script.flow.map((step, index) => `
+                <div><b>${index + 1}</b><span>${escapeHtml(step)}</span></div>
+            `).join("")}
+        </div>
+        <details open>
+            <summary>Voir le code source</summary>
+            <pre><code>${escapeHtml(script.source)}</code></pre>
+        </details>
+    `;
+}
+
+function renderScripts() {
+    const nav = document.querySelector("#scriptNav");
+    if (!nav) return;
+    if (!serverScripts.length) {
+        nav.innerHTML = "<p>Connectez-vous avec le compte administrateur pour lire les scripts.</p>";
+        return;
+    }
+    nav.innerHTML = serverScripts.map((script, index) => `
+        <button type="button" class="${index === 0 ? "active" : ""}" data-script="${script.id}">
+            <span>${String(index + 1).padStart(2, "0")}</span>${escapeHtml(script.title)}
+        </button>
+    `).join("");
+    nav.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => showScript(button.dataset.script));
+    });
+    showScript(serverScripts[0].id);
 }
 
 async function refreshAppData() {
     await fetchServerSoc();
     await fetchUsers();
+    if (currentSession?.isAdmin && serverScripts.length === 0) await fetchScripts();
     renderDashboard();
     renderLogs();
     renderPresence();
@@ -458,6 +707,7 @@ async function refreshAppData() {
     renderMonitoring();
     renderNetwork();
     renderSoc();
+    renderScripts();
 }
 
 function openTab(tabId) {
@@ -467,6 +717,12 @@ function openTab(tabId) {
     }
     navItems.forEach((item) => item.classList.toggle("active", item.dataset.tab === tabId));
     panels.forEach((panel) => panel.classList.toggle("active", panel.id === tabId));
+    if (tabId === "soc" && currentSession?.isAdmin) {
+        renderPreviewAccess();
+        document.querySelectorAll("iframe[data-preview-src]").forEach((frame) => {
+            if (frame.getAttribute("src") === "about:blank") frame.src = frame.dataset.previewSrc;
+        });
+    }
     refreshAppData();
 }
 
@@ -562,6 +818,8 @@ function logout() {
             sourceIp: sourceIpFor(currentSession.username, false)
         });
     }
+    fetch(`${SOC_API}?action=logout`, { method: "POST" }).catch(() => {});
+    serverScripts = [];
     sessionStorage.removeItem(STORAGE_SESSION);
     showLogin();
 }
@@ -647,6 +905,10 @@ document.querySelector("#directionButton").addEventListener("click", verifyDirec
 document.querySelector("#refreshMonitoring").addEventListener("click", refreshAppData);
 document.querySelector("#togglePrinterState")?.addEventListener("click", togglePrinterState);
 document.querySelector("#toggleFreepbxState")?.addEventListener("click", toggleFreepbxState);
+document.querySelector("#alertList").addEventListener("click", (event) => {
+    const button = event.target.closest(".unban-button");
+    if (button) unbanIp(button.dataset.ip).catch((error) => window.alert(error.message));
+});
 
 async function initialize() {
     await fetchUsers();
@@ -664,9 +926,15 @@ async function initialize() {
     try {
         const savedSession = JSON.parse(sessionStorage.getItem(STORAGE_SESSION) || "null");
         if (savedSession && users[savedSession.username]) {
-            savedSession.isAdmin = users[savedSession.username].isAdmin;
-            showApp(savedSession);
-            applyRolePermissions();
+            const response = await fetch(`${SOC_API}?action=session`, { cache: "no-store" });
+            const serverSession = await response.json();
+            if (serverSession.authenticated && serverSession.username === savedSession.username) {
+                savedSession.isAdmin = serverSession.isAdmin;
+                showApp(savedSession);
+                applyRolePermissions();
+            } else {
+                sessionStorage.removeItem(STORAGE_SESSION);
+            }
         }
     } catch {
         sessionStorage.removeItem(STORAGE_SESSION);
@@ -674,3 +942,7 @@ async function initialize() {
 }
 
 initialize();
+
+setInterval(() => {
+    if (!appView.hidden && currentSession) refreshAppData();
+}, 60000);

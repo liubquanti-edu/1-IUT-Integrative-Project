@@ -66,14 +66,15 @@
                 <span>Dale & Dawson</span>
             </a>
             <nav class="app-nav" aria-label="Navigation intranet">
-                <button class="nav-item active" data-tab="dashboard">Tableau de bord</button>
+                <button class="nav-item active" data-tab="dashboard">Vue sécurité</button>
                 <button class="nav-item" data-tab="directory">Annuaire</button>
                 <button class="nav-item" data-tab="documents">Documents</button>
                 <button class="nav-item" data-tab="messages">Messages</button>
                 <button class="nav-item" data-tab="support">Support</button>
                 <button class="nav-item" data-tab="monitoring">Supervision</button>
                 <button class="nav-item" data-tab="network">Réseau DHCP</button>
-                <button class="nav-item soc-link" data-tab="soc" data-admin-only="true">SOC</button>
+                <button class="nav-item soc-link" data-tab="soc" data-admin-only="true">Mini-SOC</button>
+                <button class="nav-item" data-tab="scripts" data-admin-only="true">Scripts expliqués</button>
                 <button class="nav-item" data-tab="logs" data-admin-only="true">Logs</button>
             </nav>
             <a class="back-link" href="index.html">Retour compte rendu</a>
@@ -96,31 +97,35 @@
 
             <section class="tab-panel active" id="dashboard">
                 <div class="panel-heading">
-                    <h2>Tableau de bord interne</h2>
-                    <p>Vue rapide des collecteurs, services, VLAN et événements actifs.</p>
+                    <h2>La sécurité en un coup d'œil</h2>
+                    <p>Vert : tout fonctionne. Orange : à vérifier. Rouge : action nécessaire.</p>
                 </div>
-                <div class="kpi-grid">
-                    <article><span>Suricata</span><strong id="dashSuricata">-</strong><em>Alertes IDS depuis eve.json</em></article>
-                    <article><span>Services OK</span><strong id="dashServices">-</strong><em>Contrôles HTTP, TCP et ping</em></article>
-                    <article><span>Collecteurs</span><strong id="dashCollectors">-</strong><em>EveBox et Kuma</em></article>
-                    <article><span>VLAN suivis</span><strong id="dashVlans">-</strong><em>Téléphonie, serveurs, Wi-Fi, clients</em></article>
+                <div class="soc-health" id="socHealth">
+                    <span class="health-dot"></span>
+                    <div><strong>Chargement de l’état...</strong><small>Connexion aux collecteurs locaux</small></div>
                 </div>
-                <div class="notice-board">
-                    <article>
-                        <h3>Etat exploitation</h3>
-                        <p>Les états affichés proviennent maintenant de l'API SOC locale, de Suricata et des contrôles réseau.</p>
+                <div class="kpi-grid security-kpis">
+                    <article><span>Alertes réseau</span><strong id="dashSuricata">-</strong><em>Suricata · événements récents</em></article>
+                    <article><span>Menaces antivirus</span><strong id="dashThreats">-</strong><em>ClamAV · aucune suppression automatique</em></article>
+                    <article><span>Événements physiques</span><strong id="dashPhysical">-</strong><em>USB et câble Ethernet</em></article>
+                    <article><span>Services protégés</span><strong id="dashServices">-</strong><em>Services critiques disponibles</em></article>
+                </div>
+                <div class="soc-visual-grid">
+                    <article class="chart-card">
+                        <div class="panel-heading compact"><h3>Répartition des événements</h3><p>D’où viennent les signaux du SOC ?</p></div>
+                        <div class="donut-wrap">
+                            <div class="donut-chart" id="eventDonut"><span id="donutTotal">0</span></div>
+                            <div class="chart-legend" id="eventLegend"></div>
+                        </div>
                     </article>
-                    <article>
-                        <h3>DHCP et supervision</h3>
-                        <p>Pour les équipements à adresse dynamique, Kuma doit viser des noms DNS ou des réservations DHCP. Le SOC affiche aussi les hôtes observés par VLAN.</p>
+                    <article class="chart-card">
+                        <div class="panel-heading compact"><h3>Activité récente</h3><p>Volume par source, facile à comparer.</p></div>
+                        <div class="bar-chart" id="activityChart"></div>
                     </article>
                 </div>
-                <div class="panel-block">
-                    <div class="panel-heading compact">
-                        <h3>Présence utilisateurs</h3>
-                        <p>Présence basée sur les dernières connexions collectées par l'intranet.</p>
-                    </div>
-                    <div class="presence-grid" id="presenceGrid"></div>
+                <div class="panel-block latest-block">
+                    <div class="panel-heading compact"><h3>Ce qu’il faut regarder maintenant</h3><p>Les événements prioritaires sont expliqués en langage simple.</p></div>
+                    <div class="mini-alert-list" id="dashboardAlerts"></div>
                 </div>
             </section>
 
@@ -182,8 +187,8 @@
                 <div class="service-grid" id="serviceGrid"></div>
                 <div class="soc-actions">
                     <button type="button" class="primary-action small" id="refreshMonitoring">Actualiser les états</button>
-                    <a class="secondary-action link-action" href="http://dnd.com:3001/" target="_blank" rel="noreferrer">Ouvrir Kuma</a>
-                    <a class="secondary-action link-action" href="https://dnd.com:5636/" target="_blank" rel="noreferrer">Ouvrir EveBox</a>
+                    <a class="secondary-action link-action" href="/dashboard" target="_blank" rel="noreferrer">Ouvrir Kuma</a>
+                    <a class="secondary-action link-action" href="/evebox/" target="_blank" rel="noreferrer">Ouvrir EveBox</a>
                 </div>
                 <div class="kuma-plan">
                     <article>
@@ -235,9 +240,10 @@
 
             <section class="tab-panel" id="soc" data-admin-only="true">
                 <div class="panel-heading">
-                    <h2>SOC - collecteurs connectés</h2>
-                    <p>Suricata, EveBox, Kuma, uptime et logs d'authentification intranet.</p>
+                    <h2>Mini-SOC administrateur</h2>
+                    <p>Une seule vue pour le réseau, l’antivirus, les accès physiques, les services et l’authentification.</p>
                 </div>
+                <div class="sensor-strip" id="sensorStrip"></div>
                 <div class="soc-grid">
                     <article><span>Connexions réussies</span><strong id="socSuccess">0</strong></article>
                     <article><span>Echecs</span><strong id="socFailures">0</strong></article>
@@ -264,9 +270,26 @@
                         <p>Lit <code>/var/log/suricata/eve.json</code> pour remonter les alertes réseau IDS.</p>
                     </article>
                     <article>
-                        <h3>Uptime Kuma</h3>
-                        <p>Surveille les services stables; les équipements DHCP doivent passer par DNS ou réservation.</p>
+                        <h3>ClamAV / accès physique</h3>
+                        <p>Suit les analyses planifiées et USB ainsi que les branchements et débranchements matériels.</p>
                     </article>
+                </div>
+                <div class="event-columns">
+                    <article class="event-panel">
+                        <div class="panel-heading compact"><h3>Antivirus</h3><p>Analyses ClamAV et résultats.</p></div>
+                        <div class="timeline-list" id="antivirusEvents"></div>
+                    </article>
+                    <article class="event-panel">
+                        <div class="panel-heading compact"><h3>Intrusion physique</h3><p>USB et changements du lien Ethernet.</p></div>
+                        <div class="timeline-list" id="physicalEvents"></div>
+                    </article>
+                </div>
+                <div class="preview-access">
+                    <div>
+                        <span>Identifiants des consoles locales</span>
+                        <strong id="previewCredentials">Session administrateur requise</strong>
+                    </div>
+                    <p>Les aperçus se connectent automatiquement après validation de la session administrateur.</p>
                 </div>
                 <div class="embedded-consoles">
                     <article>
@@ -277,7 +300,7 @@
                             </div>
                             <a href="/dashboard" target="_blank" rel="noreferrer">Plein écran</a>
                         </div>
-                        <iframe title="Interface Uptime Kuma" src="/dashboard"></iframe>
+                        <iframe title="Interface Uptime Kuma" src="about:blank" data-preview-src="soc-preview.html?target=kuma"></iframe>
                     </article>
                     <article>
                         <div class="console-heading">
@@ -287,10 +310,21 @@
                             </div>
                             <a href="/evebox/" target="_blank" rel="noreferrer">Plein écran</a>
                         </div>
-                        <iframe title="Interface EveBox" src="/evebox/"></iframe>
+                        <iframe title="Interface EveBox" src="about:blank" data-preview-src="soc-preview.html?target=evebox"></iframe>
                     </article>
                 </div>
                 <div class="alert-list" id="alertList"></div>
+            </section>
+
+            <section class="tab-panel" id="scripts" data-admin-only="true">
+                <div class="panel-heading">
+                    <h2>Scripts simples et expliqués</h2>
+                    <p>Chaque fiche répond à trois questions : à quoi sert le script, comment il fonctionne et comment le montrer.</p>
+                </div>
+                <div class="script-nav" id="scriptNav"></div>
+                <div class="script-explainer" id="scriptExplainer">
+                    <p>Chargement des scripts installés sur le serveur...</p>
+                </div>
             </section>
 
             <section class="tab-panel" id="logs" data-admin-only="true">

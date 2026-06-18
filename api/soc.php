@@ -1,10 +1,20 @@
 <?php
 declare(strict_types=1);
 
+session_name('dnd_soc_session');
+session_start([
+    'cookie_httponly' => true,
+    'cookie_samesite' => 'Strict',
+    'use_strict_mode' => true,
+]);
+
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
 $authLogFile = __DIR__ . '/../data/intranet-auth.json';
+$failedLoginLogFile = '/var/log/dnd-site/failed-login.log';
+$blockedIpFile = '/var/lib/dnd-site/blocked-ips.map';
+$banAlertFile = '/var/lib/dnd-site/ban-alerts.log';
 $usersFile = __DIR__ . '/../data/users.json';
 $ldapConfig = [
     'enabled' => true,
@@ -28,6 +38,7 @@ if (is_readable($ldapSecretFile)) {
 }
 $suricataEve = '/var/log/suricata/eve.json';
 $suricataFast = '/var/log/suricata/fast.log';
+$systemStatusFile = '/var/lib/dnd-soc/system-status.json';
 
 $targets = [
     ['id' => 'dc01', 'name' => 'WIN-SERVEUR - AD DS', 'kind' => 'Serveur', 'address' => '192.168.40.10', 'check' => 'ping', 'critical' => true],
@@ -85,6 +96,146 @@ function publicUsers(array $accounts): array
         ];
     }
     return $public;
+}
+
+function requireAdminSession(): void
+{
+    if (empty($_SESSION['isAdmin'])) {
+        jsonResponse(['ok' => false, 'error' => 'Session administrateur requise'], 403);
+    }
+}
+
+function scriptCatalogue(): array
+{
+    $items = [
+        [
+            'id' => 'security-tools',
+            'title' => 'Outils de cybersécurité regroupés',
+            'path' => '/usr/local/sbin/dnd-security-tools',
+            'purpose' => 'Un seul script contient les contrôles login, Suricata, intégrité, ports et collecte SOC.',
+            'flow' => ['Choix du contrôle', 'Analyse locale', 'JSON ou alerte systemd'],
+            'demo' => '/usr/local/sbin/dnd-security-tools suricata',
+        ],
+        [
+            'id' => 'physical-event',
+            'title' => 'Journaliser un événement physique',
+            'path' => '/usr/local/sbin/security-event',
+            'purpose' => 'Reçoit un type d’événement, un périphérique et un détail, puis écrit une trace horodatée.',
+            'flow' => ['Événement USB ou réseau', 'Message normalisé', 'Journal systemd + fichier local'],
+            'demo' => 'journalctl -t physical-security -n 20',
+        ],
+        [
+            'id' => 'ethernet-monitor',
+            'title' => 'Surveiller le câble Ethernet',
+            'path' => '/usr/local/sbin/physical-link-monitor',
+            'purpose' => 'Compare toutes les deux secondes l’état actuel de chaque lien réseau avec son état précédent.',
+            'flow' => ['Lecture de /sys/class/net', 'Détection du changement', 'Appel de security-event'],
+            'demo' => 'systemctl status physical-link-monitor',
+        ],
+        [
+            'id' => 'usb-scan',
+            'title' => 'Analyser une clé USB',
+            'path' => '/usr/local/sbin/usb-antivirus-scan',
+            'purpose' => 'Attend que la clé soit montée, puis transmet son dossier au moteur antivirus commun.',
+            'flow' => ['Branchement USB', 'Attente du montage', 'Analyse ClamAV'],
+            'demo' => 'journalctl -t usb-antivirus -n 20',
+        ],
+        [
+            'id' => 'antivirus-engine',
+            'title' => 'Lancer une analyse ClamAV',
+            'path' => '/usr/local/sbin/run-antivirus-scan',
+            'purpose' => 'Exécute clamdscan et traduit simplement son code retour : propre, menace ou erreur.',
+            'flow' => ['Dossier à analyser', 'clamdscan', 'Résultat dans le journal'],
+            'demo' => 'systemctl status clamav-daemon clamav-freshclam',
+        ],
+        [
+            'id' => 'weekly-scan',
+            'title' => 'Analyse antivirus hebdomadaire',
+            'path' => '/usr/local/sbin/antivirus-weekly-scan',
+            'purpose' => 'Appelle le moteur commun pour analyser /home, /tmp et /var/tmp.',
+            'flow' => ['Minuteur du dimanche', 'Trois dossiers', 'Journal antivirus-weekly'],
+            'demo' => 'systemctl list-timers antivirus-weekly.timer',
+        ],
+        [
+            'id' => 'soc-collector',
+            'title' => 'Collecteur du mini-SOC',
+            'path' => '/usr/local/sbin/dnd-soc-collector',
+            'purpose' => 'Rassemble chaque minute les états de services et les événements antivirus et physiques.',
+            'flow' => ['Journaux systemd', 'JSON simplifié', 'Affichage dans le mini-SOC'],
+            'demo' => 'systemctl status dnd-soc-collector.timer',
+        ],
+        [
+            'id' => 'login-monitor',
+            'title' => 'Détecter les échecs de connexion',
+            'path' => '/usr/local/sbin/intranet-login-monitor',
+            'purpose' => 'Compte les échecs par IP et bloque une IP dès cinq échecs.',
+            'flow' => ['Lecture du log texte', 'Comptage avec awk', 'Fichier des IP bloquées'],
+            'demo' => 'cat /var/lib/dnd-site/blocked-ips.map',
+        ],
+        [
+            'id' => 'suricata-control',
+            'title' => 'Piloter Suricata',
+            'path' => '/usr/local/sbin/suricata-control',
+            'purpose' => 'Teste la configuration puis démarre, redémarre ou affiche Suricata.',
+            'flow' => ['Commande simple', 'Test de configuration', 'Action systemd'],
+            'demo' => '/usr/local/sbin/suricata-control status',
+        ],
+        [
+            'id' => 'kuma-control',
+            'title' => 'Piloter Uptime Kuma',
+            'path' => '/usr/local/sbin/uptime-kuma-control',
+            'purpose' => 'Démarre, redémarre ou affiche le conteneur Uptime Kuma.',
+            'flow' => ['Commande simple', 'Docker Compose', 'État du conteneur'],
+            'demo' => '/usr/local/sbin/uptime-kuma-control status',
+        ],
+        [
+            'id' => 'integrity',
+            'title' => 'Contrôler l’intégrité',
+            'path' => '/usr/local/sbin/security-integrity-check',
+            'purpose' => 'Compare les empreintes SHA-256 des configurations avec une référence.',
+            'flow' => ['Empreintes de référence', 'Nouvelle mesure', 'OK ou alerte'],
+            'demo' => 'systemctl start security-integrity-check.service',
+        ],
+        [
+            'id' => 'ports',
+            'title' => 'Auditer les ports TCP',
+            'path' => '/usr/local/sbin/tcp-port-audit',
+            'purpose' => 'Compare les ports en écoute à la liste des ports autorisés.',
+            'flow' => ['Ports observés', 'Liste autorisée', 'Ports inattendus'],
+            'demo' => 'systemctl start tcp-port-audit.service',
+        ],
+        [
+            'id' => 'usb-rule',
+            'title' => 'Déclencheur USB udev',
+            'path' => '/etc/udev/rules.d/99-usb-antivirus.rules',
+            'purpose' => 'Déclenche la journalisation et demande à systemd de lancer l’analyse lorsqu’un support USB apparaît.',
+            'flow' => ['Événement noyau', 'Règle udev', 'Service usb-antivirus'],
+            'demo' => 'udevadm verify /etc/udev/rules.d/99-usb-antivirus.rules',
+        ],
+    ];
+
+    foreach ($items as &$item) {
+        $item['source'] = is_readable($item['path'])
+            ? (string)file_get_contents($item['path'])
+            : 'Fichier non lisible.';
+    }
+    unset($item);
+
+    $items[] = [
+        'id' => 'suricata',
+        'title' => 'Suricata : détection réseau',
+        'path' => '/var/log/suricata/eve.json',
+        'purpose' => 'Suricata inspecte le trafic réseau. Il écrit les événements JSON que l’API SOC transforme en alertes lisibles.',
+        'flow' => ['Paquets réseau', 'Règles de détection', 'eve.json', 'Mini-SOC / EveBox'],
+        'demo' => 'systemctl status suricata && journalctl -u suricata -n 20',
+        'source' => "# Suricata est un service, pas un script maison.\n"
+            . "# Flux expliqué :\n"
+            . "interface réseau -> règles Suricata -> /var/log/suricata/eve.json -> mini-SOC\n\n"
+            . "systemctl status suricata\n"
+            . "tail -f /var/log/suricata/fast.log\n",
+    ];
+
+    return $items;
 }
 
 function ldapGroupNames(array $memberOf): array
@@ -242,6 +393,67 @@ function appendAuthLog(string $file, string $username, string $result, string $r
     return count($logs);
 }
 
+function appendFailedLogin(string $file, string $username): void
+{
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    $safeUsername = preg_replace('/\s+/', '_', trim($username)) ?: 'unknown';
+    $line = gmdate('c') . ' ' . $ip . ' ' . $safeUsername . PHP_EOL;
+    file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
+}
+
+function readBans(string $blockedFile, string $alertFile): array
+{
+    $banTimes = [];
+    foreach (tailLines($alertFile, 1000) as $line) {
+        $parts = preg_split('/\s+/', trim($line), 4);
+        if (count($parts) === 4 && $parts[2] === 'BAN') {
+            $banTimes[$parts[1]] = $parts[0];
+        }
+    }
+
+    $bans = [];
+    foreach (tailLines($blockedFile, 1000) as $line) {
+        $parts = preg_split('/\s+/', trim($line));
+        $ip = (string)($parts[0] ?? '');
+        if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
+            continue;
+        }
+        $bans[] = [
+            'ip' => $ip,
+            'status' => 'BAN',
+            'reason' => '5 échecs de connexion en 1 minute',
+            'time' => $banTimes[$ip] ?? gmdate('c', (int)(filemtime($blockedFile) ?: time())),
+        ];
+    }
+    return $bans;
+}
+
+function unbanIp(string $blockedFile, string $alertFile, string $ip): bool
+{
+    if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
+        return false;
+    }
+
+    $remaining = [];
+    $removed = false;
+    foreach (tailLines($blockedFile, 1000) as $line) {
+        $parts = preg_split('/\s+/', trim($line));
+        if (($parts[0] ?? '') === $ip) {
+            $removed = true;
+            continue;
+        }
+        if (trim($line) !== '') {
+            $remaining[] = trim($line);
+        }
+    }
+
+    if ($removed) {
+        file_put_contents($blockedFile, $remaining ? implode(PHP_EOL, $remaining) . PHP_EOL : '', LOCK_EX);
+        file_put_contents($alertFile, gmdate('c') . " $ip UNBAN Déblocage manuel SOC" . PHP_EOL, FILE_APPEND | LOCK_EX);
+    }
+    return $removed;
+}
+
 function tailLines(string $file, int $lines = 1000, int $chunkSize = 8192): array
 {
     if (!is_readable($file)) {
@@ -267,7 +479,7 @@ function tailLines(string $file, int $lines = 1000, int $chunkSize = 8192): arra
 
 function analyzeAuth(array $logs): array
 {
-    $windowStart = time() - 300;
+    $windowStart = time() - 60;
     $groups = [];
     $failures = 0;
     $successes = 0;
@@ -287,13 +499,13 @@ function analyzeAuth(array $logs): array
 
     $alerts = [];
     foreach ($groups as $key => $entries) {
-        if (count($entries) < 3) {
+        if (count($entries) < 5) {
             continue;
         }
         $isIp = str_starts_with($key, 'ip:');
         $alerts[] = [
             'id' => 'auth-' . sha1($key),
-            'severity' => count($entries) >= 5 ? 'high' : 'medium',
+            'severity' => 'high',
             'title' => $isIp ? 'Echecs répétés depuis une même IP' : 'Echecs répétés sur un même compte',
             'target' => substr($key, 3 + ($isIp ? 0 : 2)),
             'count' => count($entries),
@@ -493,6 +705,15 @@ function discoverHostsFromSuricata(string $eveFile): array
 
 $action = $_GET['action'] ?? 'status';
 
+if ($action === 'session') {
+    jsonResponse([
+        'ok' => true,
+        'authenticated' => !empty($_SESSION['username']),
+        'username' => (string)($_SESSION['username'] ?? ''),
+        'isAdmin' => (bool)($_SESSION['isAdmin'] ?? false),
+    ]);
+}
+
 if ($action === 'users') {
     $accounts = ldapFetchAccounts(readLocalAccounts($usersFile), $ldapConfig);
     jsonResponse([
@@ -523,17 +744,22 @@ if ($action === 'login') {
     $localAccount = $accounts[$accountName] ?? null;
 
     if (!is_array($localAccount)) {
+        appendFailedLogin($failedLoginLogFile, $accountName);
         appendAuthLog($authLogFile, $accountName, 'FAILED', 'Compte non autorisé sur intranet');
         jsonResponse(['ok' => false, 'error' => 'Compte non autorisé'], 403);
     }
 
     $ldapResult = ldapAuthenticate($accountName, $password, $ldapConfig, $localAccount);
     if (!$ldapResult['ok']) {
+        appendFailedLogin($failedLoginLogFile, $accountName);
         appendAuthLog($authLogFile, $accountName, 'FAILED', (string)$ldapResult['error']);
         jsonResponse(['ok' => false, 'error' => 'Identifiant ou mot de passe incorrect'], 401);
     }
 
     $account = $ldapResult['account'];
+    session_regenerate_id(true);
+    $_SESSION['username'] = $accountName;
+    $_SESSION['isAdmin'] = (bool)($account['isAdmin'] ?? false);
     appendAuthLog($authLogFile, $accountName, 'SUCCESS', 'Authentification LDAP/AD acceptée');
     jsonResponse([
         'ok' => true,
@@ -550,6 +776,42 @@ if ($action === 'login') {
             'source' => (string)($account['source'] ?? 'ldap'),
             'startedAt' => gmdate('c'),
         ],
+    ]);
+}
+
+if ($action === 'logout') {
+    $_SESSION = [];
+    session_destroy();
+    jsonResponse(['ok' => true]);
+}
+
+if ($action === 'scripts') {
+    requireAdminSession();
+    jsonResponse(['ok' => true, 'scripts' => scriptCatalogue()]);
+}
+
+if ($action === 'preview-access') {
+    requireAdminSession();
+    jsonResponse([
+        'ok' => true,
+        'username' => 'admin',
+        'password' => 'admin',
+    ]);
+}
+
+if ($action === 'unban') {
+    requireAdminSession();
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        jsonResponse(['ok' => false, 'error' => 'POST required'], 405);
+    }
+    $payload = json_decode(file_get_contents('php://input') ?: '{}', true);
+    $ip = trim((string)($payload['ip'] ?? ''));
+    if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
+        jsonResponse(['ok' => false, 'error' => 'Adresse IP invalide'], 400);
+    }
+    jsonResponse([
+        'ok' => true,
+        'removed' => unbanIp($blockedIpFile, $banAlertFile, $ip),
     ]);
 }
 
@@ -594,15 +856,17 @@ jsonResponse([
         'successes' => $auth['successes'],
         'failures' => $auth['failures'],
         'alerts' => $auth['alerts'],
+        'bans' => readBans($blockedIpFile, $banAlertFile),
     ],
     'suricata' => suricataStatus($suricataEve, $suricataFast),
+    'hostSecurity' => readJsonFile($systemStatusFile),
     'evebox' => [
         'state' => httpCheck('https://127.0.0.1:5636/')['state'],
-        'url' => 'https://dnd.com:5636/',
+        'url' => '/evebox/',
     ],
     'kuma' => [
         'state' => httpCheck('http://127.0.0.1:3001/')['state'],
-        'url' => 'http://dnd.com:3001/',
+        'url' => '/dashboard',
     ],
     'monitors' => $monitors,
     'discovery' => [

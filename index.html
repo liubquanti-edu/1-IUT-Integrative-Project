@@ -1,563 +1,112 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SAE 204 - Compte rendu Dale & Dawson</title>
-    <link rel="stylesheet" href="style.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Infrastructure réseau, systèmes et cybersécurité Dale & Dawson — SAE 204.">
+    <title>Dale & Dawson — Infrastructure sécurisée</title>
+    <link rel="stylesheet" href="site-assets/site.css">
 </head>
 <body>
     <div class="progress" aria-hidden="true"></div>
-
-    <header class="hero" id="top">
-        <nav class="topbar" aria-label="Navigation principale">
-            <a class="brand" href="#top">SAE 204</a>
-            <div class="top-links">
-                <a href="#consignes">Consignes</a>
-                <a href="#architecture">Architecture</a>
-                <a href="#reseau">Réseau</a>
-                <a href="#services">Services</a>
-                <a href="#securite">Sécurité</a>
-                <a href="intranet.html">Intranet</a>
-                <a href="#bilan">Bilan</a>
+    <header class="header">
+        <nav class="nav" aria-label="Navigation principale">
+            <a class="brand" href="index.html"><span class="brand-mark">D&D</span><span>Dale & Dawson</span></a>
+            <button class="menu-button" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
+            <div class="nav-links">
+                <a class="active" href="index.html">Accueil</a>
+                <a href="architecture.html">Architecture</a>
+                <a href="services.html">Services</a>
+                <a href="security.html">Cybersécurité</a>
+                <a href="report.html">Rapport</a>
+                <a href="scripts.html">Scripts</a>
+                <a class="language" href="english.html" lang="en">EN</a>
+                <a class="console" href="intranet.html">Console SOC</a>
             </div>
         </nav>
-
-        <div class="hero-grid">
-            <div class="hero-copy">
-                <p class="eyebrow">Groupe 8 - Benjamin, Oleh, Adam</p>
-                <h1>Compte rendu technique complet de l'infrastructure Dale & Dawson</h1>
-                <p class="lead">
-                    Conception, mise en oeuvre, preuves par captures, sécurité et analyse critique
-                    d'une infrastructure réseau et système pour une petite entreprise.
-                </p>
-                <div class="hero-actions">
-                    <a class="button primary" href="#preuves">Voir les preuves</a>
-                    <a class="button ghost" href="intranet.html">Ouvrir l'intranet</a>
-                </div>
-            </div>
-
-            <aside class="hero-panel" aria-label="Synthèse du projet">
-                <div>
-                    <span class="metric">6</span>
-                    <span>VLAN métiers</span>
-                </div>
-                <div>
-                    <span class="metric">172.25.0.121</span>
-                    <span>Adresse WAN utilisée</span>
-                </div>
-                <div>
-                    <span class="metric">AD + DHCP + DNS</span>
-                    <span>Services Windows centralisés</span>
-                </div>
-                <div>
-                    <span class="metric">Suricata + EveBox</span>
-                    <span>Supervision et traces sécurité</span>
-                </div>
-            </aside>
-        </div>
     </header>
 
-    <div class="layout">
-        <aside class="sidebar" aria-label="Sommaire">
-            <a href="#consignes">1. Ce qui était demandé</a>
-            <a href="#prevu">2. Ce qui était prévu</a>
-            <a href="#architecture">3. Architecture finale</a>
-            <a href="#reseau">4. Réseau Cisco</a>
-            <a href="#firewall">5. Firewall Stormshield</a>
-            <a href="#services">6. Windows Server</a>
-            <a href="#linux">7. Linux, Web et VoIP</a>
-            <a href="#securite">8. Sécurité</a>
-            <a href="#preuves-annexe">9. Dossier de preuves</a>
-            <a href="#bilan">10. Bilan critique</a>
-        </aside>
-
-        <main>
-            <section class="section reveal" id="consignes">
-                <div class="section-heading">
-                    <p class="eyebrow">Analyse du sujet</p>
-                    <h2>1. Ce que la SAE demandait exactement</h2>
-                    <p>
-                        Le sujet SAE 204 impose de concevoir et de déployer l'infrastructure d'une petite
-                        entreprise. Le site web final doit être lu et testé: il doit donc expliquer les choix,
-                        montrer les preuves, intégrer les aspects sécurité et présenter la gestion de projet.
-                    </p>
+    <main>
+        <section class="hero">
+            <div>
+                <p class="eyebrow reveal">SAE 204 · Groupe 8 · 2026</p>
+                <h1 class="reveal">Une infrastructure <span>segmentée.</span> Supervisée. Défendable.</h1>
+                <p class="lead reveal">Nous avons conçu et déployé l’écosystème numérique d’une PME : réseau Cisco, identité Windows, services Linux, téléphonie IP et détection des menaces.</p>
+                <div class="actions reveal">
+                    <a class="button primary" href="architecture.html">Explorer l’architecture →</a>
+                    <a class="button ghost" href="report.html">Lire le compte rendu</a>
                 </div>
+            </div>
+            <div class="system-map reveal" aria-label="Schéma animé de l’infrastructure">
+                <span class="map-label top">Topologie opérationnelle</span>
+                <span class="map-label bottom">6 segments · supervision active</span>
+                <i class="line one"></i><i class="line two"></i><i class="line three"></i><i class="line four"></i>
+                <span class="pulse"></span>
+                <span class="node core">CORE</span>
+                <span class="node wan">WAN</span>
+                <span class="node ad">AD / DNS</span>
+                <span class="node voip">VoIP</span>
+                <span class="node soc">SOC</span>
+            </div>
+        </section>
 
-                <div class="cards three">
-                    <article class="info-card">
-                        <h3>Infrastructure minimale</h3>
-                        <p>
-                            Un switch administrable, plusieurs VLAN, du Wi-Fi, du DHCP, un routeur de
-                            périphérie, un serveur Windows avec Active Directory, un serveur Linux,
-                            un serveur téléphonique et un serveur web.
-                        </p>
-                    </article>
-                    <article class="info-card">
-                        <h3>Site web demandé</h3>
-                        <p>
-                            Présenter l'infrastructure, expliquer les attaques et contre-mesures, proposer
-                            une partie dynamique PHP avec authentification, lancer des scripts et afficher
-                            les résultats, avec certaines pages en anglais.
-                        </p>
-                    </article>
-                    <article class="info-card">
-                        <h3>Sécurité obligatoire</h3>
-                        <p>
-                            Suivre les logs d'activité, détecter des mots de passe erronés répétés,
-                            empêcher les serveurs DHCP pirates et limiter le DHCP starvation.
-                        </p>
-                    </article>
+        <div class="metrics reveal">
+            <div class="metric"><strong>6</strong><span>VLAN métiers isolés</span></div>
+            <div class="metric"><strong>24/7</strong><span>Supervision des services</span></div>
+            <div class="metric"><strong>4</strong><span>Couches techniques</span></div>
+            <div class="metric"><strong>1</strong><span>Console d’administration</span></div>
+        </div>
+
+        <section class="section">
+            <div class="section-head reveal">
+                <h2>Un projet complet, <span>pas une maquette.</span></h2>
+                <p>Chaque composant a une fonction précise, une adresse documentée, un contrôle d’accès et une preuve de fonctionnement.</p>
+            </div>
+            <div class="grid three">
+                <a class="card reveal" href="architecture.html">
+                    <span class="card-number">01 / RÉSEAU</span>
+                    <h3>Architecture segmentée</h3>
+                    <p>VLAN, trunk 802.1Q, routage inter-VLAN, NAT/PAT et frontière Stormshield.</p>
+                </a>
+                <a class="card reveal" href="services.html">
+                    <span class="card-number">02 / SYSTÈMES</span>
+                    <h3>Services centralisés</h3>
+                    <p>Active Directory, DNS, DHCP, fichiers, messagerie, web et téléphonie IP.</p>
+                </a>
+                <a class="card reveal" href="security.html">
+                    <span class="card-number">03 / DÉFENSE</span>
+                    <h3>Détection et réponse</h3>
+                    <p>Suricata, EveBox, Uptime Kuma, journaux, antivirus et surveillance physique.</p>
+                </a>
+            </div>
+        </section>
+
+        <section class="section visual-split">
+            <img class="screenshot reveal" src="images/Capture d’écran du 2026-06-16 08-24-06.png" alt="Tableau de bord de supervision EveBox">
+            <div class="content-panel reveal">
+                <p class="eyebrow">Centre opérationnel</p>
+                <h2>Observer avant de devoir réagir.</h2>
+                <p>Le serveur Linux collecte les alertes réseau, vérifie la disponibilité des services et centralise les éléments utiles au diagnostic.</p>
+                <div class="terminal">
+                    <div class="bar">● ● ● &nbsp; infrastructure/status</div>
+                    <div><span class="ok">✓</span> Active Directory &nbsp; operational</div>
+                    <div><span class="ok">✓</span> DNS / DHCP &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; operational</div>
+                    <div><span class="ok">✓</span> Apache / Intranet operational</div>
+                    <div><span class="info">↻</span> Suricata &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; monitoring traffic</div>
                 </div>
+                <div class="actions"><a class="button ghost" href="intranet.html">Ouvrir la console SOC</a></div>
+            </div>
+        </section>
 
-                <div class="timeline">
-                    <div><strong>31 mai 2026</strong><span>Dossier de conception et répartition à rendre.</span></div>
-                    <div><strong>1er juin 2026</strong><span>Présentation orale de l'architecture prévue.</span></div>
-                    <div><strong>2 au 12 juin 2026</strong><span>Mise en place réseau: VLAN, routeur, NAT, Internet.</span></div>
-                    <div><strong>15 juin et après</strong><span>Services, sécurité, intranet, démonstrations finales.</span></div>
-                </div>
-            </section>
+        <section class="section">
+            <div class="cta reveal">
+                <div><h2>Le détail technique est documenté.</h2><p>Choix, commandes, preuves, limites et axes d’amélioration.</p></div>
+                <a class="button primary" href="report.html">Consulter le rapport →</a>
+            </div>
+        </section>
+    </main>
 
-            <section class="section reveal" id="prevu">
-                <div class="section-heading">
-                    <p class="eyebrow">Conception initiale</p>
-                    <h2>2. Choix retenus en conception</h2>
-                    <p>
-                        Les documents de conception et d'ordonnancement prévoyaient une architecture non plate,
-                        organisée autour de six VLAN, avec une séparation claire entre postes, serveurs,
-                        téléphonie, Wi-Fi et périphériques.
-                    </p>
-                </div>
-
-                <div class="split">
-                    <div class="text-panel">
-                        <h3>Logique générale retenue</h3>
-                        <p>
-                            Le réseau de l'IUT joue le rôle de fournisseur d'accès Internet simulé. Le routeur
-                            ou firewall fait la frontière entre le WAN et les réseaux privés internes. Les
-                            clients ne sortent pas directement vers l'extérieur: ils passent par du NAT/PAT,
-                            ce qui centralise le contrôle.
-                        </p>
-                        <p>
-                            Le VLAN 40 regroupe les serveurs critiques: contrôleur de domaine, DNS, DHCP,
-                            Linux, intranet et serveur téléphonique. Cette zone devient le coeur technique
-                            de l'entreprise et doit être protégée par des règles d'accès strictes.
-                        </p>
-                    </div>
-
-                    <div class="responsibilities">
-                        <h3>Répartition prévue</h3>
-                        <ul>
-                            <li><strong>Benjamin:</strong> architecture globale, cybersécurité, documentation, tests et cohérence finale.</li>
-                            <li><strong>Oleh:</strong> switch, VLAN, routeur/firewall, NAT, connectivité et protections DHCP.</li>
-                            <li><strong>Adam:</strong> Windows Server, AD, DNS, DHCP, fichiers, Linux, intranet, logs et supervision.</li>
-                        </ul>
-                    </div>
-                </div>
-            </section>
-
-            <section class="section reveal" id="architecture">
-                <div class="section-heading">
-                    <p class="eyebrow">Plan technique</p>
-                    <h2>3. Architecture finale et adressage</h2>
-                    <p>
-                        Le choix principal est de ne pas faire un réseau plat. Chaque famille d'équipements
-                        possède son domaine de diffusion, sa passerelle et ses règles d'accès.
-                    </p>
-                </div>
-
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>VLAN</th>
-                                <th>Nom</th>
-                                <th>Réseau</th>
-                                <th>Passerelle</th>
-                                <th>Usage</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr><td>10</td><td>Direction</td><td>192.168.10.0/24</td><td>192.168.10.254</td><td>PC responsable, documents sensibles.</td></tr>
-                            <tr><td>20</td><td>Employés</td><td>192.168.20.0/24</td><td>192.168.20.254</td><td>Postes commerciaux et comptables.</td></tr>
-                            <tr><td>30</td><td>VoIP</td><td>192.168.30.0/24</td><td>192.168.30.254</td><td>Téléphones IP et serveur PBX.</td></tr>
-                            <tr><td>40</td><td>Serveurs</td><td>192.168.40.0/24</td><td>192.168.40.254</td><td>AD, DNS, DHCP, Linux, intranet, supervision.</td></tr>
-                            <tr><td>50</td><td>Wi-Fi</td><td>192.168.50.0/24</td><td>192.168.50.254</td><td>Clients sans fil isolés.</td></tr>
-                            <tr><td>60</td><td>Périphériques</td><td>192.168.60.0/24</td><td>192.168.60.254</td><td>Imprimante et caméras.</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="cards two">
-                    <article class="info-card">
-                        <h3>WAN et sortie Internet</h3>
-                        <p>
-                            L'adresse WAN principale utilisée est <code>172.25.0.121/16</code>, avec la
-                            passerelle IUT <code>172.25.255.254</code>. Les adresses
-                            <code>172.25.0.122</code> et <code>172.25.0.123</code> restent des réserves.
-                        </p>
-                    </article>
-                    <article class="info-card">
-                        <h3>Services fixes</h3>
-                        <p>
-                            Les clients utilisent DHCP, mais les éléments structurants restent en IP fixe:
-                            Windows Server, Linux, PBX, imprimante, caméras, firewall et interfaces de routage.
-                        </p>
-                    </article>
-                </div>
-            </section>
-
-            <section class="section reveal" id="reseau">
-                <div class="section-heading">
-                    <p class="eyebrow">Mise en oeuvre réseau</p>
-                    <h2>4. Switch, routage inter-VLAN et NAT</h2>
-                    <p>
-                        La première étape a été de rendre le réseau fonctionnel: création des VLAN, ports
-                        access, trunk, sous-interfaces, route par défaut et NAT/PAT.
-                    </p>
-                </div>
-
-                <div class="technical-grid">
-                    <article>
-                        <h3>Commutation VLAN</h3>
-                        <p>
-                            Les ports utilisateurs sont configurés en mode access pour empêcher un poste de
-                            choisir lui-même son VLAN. Le trunk transporte plusieurs VLAN entre switch et routeur.
-                        </p>
-                        <pre><code>vlan 10
- name Direction
-interface range g1/0/2-4
- switchport mode access
- switchport access vlan 20
-interface g1/0/24
- switchport trunk encapsulation dot1q
- switchport mode trunk</code></pre>
-                    </article>
-                    <article>
-                        <h3>Router-on-a-stick</h3>
-                        <p>
-                            Chaque VLAN dispose d'une sous-interface routeur. La passerelle <code>.254</code>
-                            reçoit les paquets sortants du VLAN et permet la communication inter-réseaux.
-                        </p>
-                        <pre><code>interface g0/0.10
- encapsulation dot1Q 10
- ip address 192.168.10.254 255.255.255.0
-interface g0/0.40
- encapsulation dot1Q 40
- ip address 192.168.40.254 255.255.255.0</code></pre>
-                    </article>
-                    <article>
-                        <h3>NAT/PAT</h3>
-                        <p>
-                            Les adresses privées <code>192.168.x.x</code> sont traduites vers l'adresse WAN.
-                            L'option <code>overload</code> permet à plusieurs clients de partager la même IP
-                            publique via des ports différents.
-                        </p>
-                        <pre><code>access-list 1 permit 192.168.0.0 0.0.255.255
-ip nat inside source list 1 interface g0/1 overload
-ip route 0.0.0.0 0.0.0.0 172.25.255.254</code></pre>
-                    </article>
-                </div>
-
-                <div class="gallery" id="preuves">
-                    <figure><img src="images/22.PNG" alt="Ports VLAN Cisco" loading="lazy"><figcaption>Ports du switch affectés aux VLAN métiers: séparation logique des équipements.</figcaption></figure>
-                    <figure><img src="images/12.PNG" alt="Configuration trunk Cisco" loading="lazy"><figcaption>Lien trunk: transport étiqueté des VLAN entre le switch et le routeur.</figcaption></figure>
-                    <figure><img src="images/1.PNG" alt="Configuration routeur Cisco" loading="lazy"><figcaption>Préparation de la configuration routeur et premières vérifications CLI.</figcaption></figure>
-                    <figure><img src="images/2.PNG" alt="Sous interfaces Cisco" loading="lazy"><figcaption>Sous-interfaces dot1Q: passerelles logiques des VLAN.</figcaption></figure>
-                    <figure><img src="images/3.PNG" alt="NAT inside outside Cisco" loading="lazy"><figcaption>Déclaration des zones NAT inside/outside sur les interfaces concernées.</figcaption></figure>
-                    <figure><img src="images/4.PNG" alt="ACL NAT et route par défaut" loading="lazy"><figcaption>ACL de traduction, surcharge NAT/PAT et route par défaut vers l'IUT.</figcaption></figure>
-                    <figure><img src="images/32.PNG" alt="Etat des interfaces Cisco CLI" loading="lazy"><figcaption>Vérification des interfaces: l'état attendu est administrativement et physiquement actif.</figcaption></figure>
-                    <figure><img src="images/Capture d’écran du 2026-06-16 08-26-53.png" alt="Interface web Cisco C8200L" loading="lazy"><figcaption>Interface Cisco C8200L: vue des ports, de l'IP <code>192.168.99.1</code> et du lien trunk vers switch.</figcaption></figure>
-                </div>
-            </section>
-
-            <section class="section reveal" id="firewall">
-                <div class="section-heading">
-                    <p class="eyebrow">Pare-feu</p>
-                    <h2>5. Stormshield et frontière réseau</h2>
-                    <p>
-                        Les captures Stormshield montrent la configuration du firewall SN210: interface externe,
-                        objets réseau, règles et vérifications. Cette partie complète le routage Cisco en apportant
-                        une logique de filtrage plus lisible côté sécurité.
-                    </p>
-                </div>
-
-                <div class="gallery">
-                    <figure><img src="images/Capture d’écran du 2026-06-16 08-27-47.png" alt="Stormshield interface externe" loading="lazy"><figcaption>Interface <code>out</code> configurée en zone externe publique avec <code>172.25.0.121/16</code>.</figcaption></figure>
-                    <figure><img src="images/Capture d’écran du 2026-06-16 08-27-55.png" alt="Stormshield configuration réseau" loading="lazy"><figcaption>Configuration réseau Stormshield: rattachement des interfaces et objets.</figcaption></figure>
-                    <figure><img src="images/Capture d’écran du 2026-06-16 08-28-33.png" alt="Stormshield règles et objets" loading="lazy"><figcaption>Vue d'administration utilisée pour organiser les règles et contrôler les flux.</figcaption></figure>
-                    <figure><img src="images/Capture d’écran du 2026-06-16 08-28-37.png" alt="Stormshield vérification" loading="lazy"><figcaption>Preuve de vérification dans Stormshield: état de configuration et éléments de contrôle.</figcaption></figure>
-                </div>
-            </section>
-
-            <section class="section reveal" id="services">
-                <div class="section-heading">
-                    <p class="eyebrow">Services Windows</p>
-                    <h2>6. Active Directory, DNS et DHCP</h2>
-                    <p>
-                        Windows Server centralise les identités, les droits, la résolution de noms et la
-                        distribution d'adresses. C'est le point d'ancrage de l'exploitation quotidienne.
-                    </p>
-                </div>
-
-                <div class="cards two">
-                    <article class="info-card">
-                        <h3>Active Directory</h3>
-                        <p>
-                            Le domaine utilisé est <code>dnd.com</code>, avec un nom NetBIOS
-                            <code>DALEANDDAWSON</code>. Les utilisateurs sont créés dans l'annuaire, puis
-                            rattachés à des groupes pour appliquer les droits par rôle.
-                        </p>
-                    </article>
-                    <article class="info-card">
-                        <h3>DHCP multi-VLAN</h3>
-                        <p>
-                            Chaque VLAN client possède une étendue dédiée, par exemple
-                            <code>192.168.10.100</code> à <code>192.168.10.200</code> pour la direction,
-                            avec passerelle <code>192.168.10.254</code> et DNS interne.
-                        </p>
-                    </article>
-                </div>
-
-                <div class="gallery compact">
-                    <figure><img src="images/D241165C-4BEB-413F-B0C4-5B1356A0869B.png" alt="Assistant ajout rôles Windows" loading="lazy"><figcaption>Lancement de l'assistant d'ajout de rôles et fonctionnalités.</figcaption></figure>
-                    <figure><img src="images/525497A2-0A21-4EB1-B9A1-7976C7A862B0.png" alt="Type d'installation Windows Server" loading="lazy"><figcaption>Installation basée sur un rôle ou une fonctionnalité.</figcaption></figure>
-                    <figure><img src="images/25955B7A-EAEE-4238-BD5E-E0522ACE8FE6.png" alt="Sélection serveur destination" loading="lazy"><figcaption>Choix du serveur local comme cible d'installation.</figcaption></figure>
-                    <figure><img src="images/B96C880B-1F18-4141-8749-F04B10BAC887.png" alt="Sélection rôle AD DS" loading="lazy"><figcaption>Sélection du rôle Services de domaine Active Directory.</figcaption></figure>
-                    <figure><img src="images/4449D66F-573E-4988-84E2-422CE74D0B9E.png" alt="Progression installation AD DS" loading="lazy"><figcaption>Installation des binaires AD DS avant promotion en contrôleur de domaine.</figcaption></figure>
-                    <figure><img src="images/AE783C54-61A7-4873-9E6D-2E586BE88007.png" alt="Création forêt dnd.com" loading="lazy"><figcaption>Création de la forêt racine <code>dnd.com</code>.</figcaption></figure>
-                    <figure><img src="images/F1EA7AF3-9F7A-4306-BD9A-6BFD467C53A3.png" alt="Options contrôleur domaine" loading="lazy"><figcaption>Options de contrôleur de domaine et niveau fonctionnel Windows Server.</figcaption></figure>
-                    <figure><img src="images/3130AB7B-83F8-4716-9734-CA2273E4D8E5.png" alt="Nom NetBIOS domaine" loading="lazy"><figcaption>Validation du nom NetBIOS <code>DALEANDDAWSON</code>.</figcaption></figure>
-                    <figure><img src="images/860A185D-ACCF-41CA-B743-72275457F498.png" alt="Utilisateurs et ordinateurs AD" loading="lazy"><figcaption>Console ADUC: organisation des utilisateurs et objets du domaine.</figcaption></figure>
-                    <figure><img src="images/21A28058-C70B-4DE1-857C-F7F4C01A8AC9.png" alt="Création utilisateur Albert Wesker" loading="lazy"><figcaption>Création d'un utilisateur du domaine, exemple Albert Wesker.</figcaption></figure>
-                    <figure><img src="images/image.png" alt="Mot de passe utilisateur AD" loading="lazy"><figcaption>Définition du mot de passe initial et des options de sécurité du compte.</figcaption></figure>
-                </div>
-
-                <h3 class="subheading">Preuves DHCP</h3>
-                <div class="gallery compact">
-                    <figure><img src="images/48B41649-CB34-4C3A-B3CC-274EFA32670B.png" alt="Installation rôle DHCP" loading="lazy"><figcaption>Installation du rôle DHCP sur Windows Server.</figcaption></figure>
-                    <figure><img src="images/437206E7-A625-4C20-9C51-B0B8AF21E392.png" alt="Nouvelle étendue DHCP VLAN10" loading="lazy"><figcaption>Création de l'étendue <code>VLAN 10</code> pour le réseau Direction.</figcaption></figure>
-                    <figure><img src="images/54F27457-E56F-411B-8AE9-7DD9967B2937.png" alt="Plage DHCP direction" loading="lazy"><figcaption>Plage distribuée: <code>192.168.10.100</code> à <code>192.168.10.200</code>.</figcaption></figure>
-                    <figure><img src="images/97EE7F2F-544C-415D-BBFA-DABDB68AFBFB.png" alt="Option routeur DHCP" loading="lazy"><figcaption>Option 003 Router: passerelle <code>192.168.10.254</code>.</figcaption></figure>
-                    <figure><img src="images/6FDFBB5F-13DD-48F2-93E0-29035540591C.png" alt="Option DNS DHCP" loading="lazy"><figcaption>Option DNS: serveur interne <code>192.168.40.100</code>.</figcaption></figure>
-                    <figure><img src="images/71579659-DE4E-4B9C-9819-D3B19600586B.png" alt="Console DHCP complète" loading="lazy"><figcaption>Console DHCP finale: étendues et options organisées par réseau.</figcaption></figure>
-                </div>
-            </section>
-
-            <section class="section reveal" id="linux">
-                <div class="section-heading">
-                    <p class="eyebrow">Linux, intranet et téléphonie</p>
-                    <h2>7. Serveur Linux, supervision, site PHP et FreePBX</h2>
-                    <p>
-                        Le serveur Linux sert de base pour la supervision et les outils web. Les captures
-                        disponibles montrent surtout Suricata/EveBox pour la sécurité et FreePBX pour la
-                        téléphonie IP, ce qui répond à l'obligation du serveur téléphonique.
-                    </p>
-                </div>
-
-                <div class="cards three">
-                    <article class="info-card">
-                        <h3>Suricata</h3>
-                        <p>
-                            IDS/IPS installé sur Linux pour analyser le trafic. Le service est actif, chargé
-                            au démarrage et produit des événements consultables.
-                        </p>
-                    </article>
-                    <article class="info-card">
-                        <h3>EveBox</h3>
-                        <p>
-                            Interface web branchée sur les événements Suricata. Elle affiche les alertes,
-                            requêtes DNS, protocoles observés et tendances temporelles.
-                        </p>
-                    </article>
-                    <article class="info-card">
-                        <h3>Compte rendu web</h3>
-                        <p>
-                            Le site actuel structure le rendu final: consignes, architecture, preuves,
-                            sécurité, annexes de preuves et analyse critique, avec une présentation claire.
-                        </p>
-                    </article>
-                </div>
-
-                <div class="gallery">
-                    <figure><img src="images/Capture d’écran du 2026-06-16 08-21-45.png" alt="Installation Suricata" loading="lazy"><figcaption>Suricata installé sur le serveur Linux: base IDS/IPS du projet.</figcaption></figure>
-                    <figure><img src="images/Capture d’écran du 2026-06-16 08-24-51.png" alt="Statut Suricata actif" loading="lazy"><figcaption><code>systemctl status suricata</code>: service actif et chargé au démarrage.</figcaption></figure>
-                    <figure><img src="images/Capture d’écran du 2026-06-16 08-24-34.png" alt="EveBox Docker" loading="lazy"><figcaption>EveBox lancé en conteneur Docker et exposé sur le port <code>5636</code>.</figcaption></figure>
-                    <figure><img src="images/Capture d’écran du 2026-06-16 08-24-06.png" alt="Dashboard EveBox" loading="lazy"><figcaption>Dashboard EveBox: alertes, top DNS, protocoles et statistiques d'événements.</figcaption></figure>
-                    <figure><img src="images/Capture d’écran du 2026-06-16 08-25-03.png" alt="Btop serveur Linux" loading="lazy"><figcaption>Surveillance locale du serveur: CPU, mémoire, disque, réseau et processus.</figcaption></figure>
-                </div>
-
-                <h3 class="subheading">Preuves FreePBX et serveur téléphonique</h3>
-                <div class="gallery">
-                    <figure><img src="images/Capture d’écran du 2026-06-11 12-59-32.png" alt="Dashboard FreePBX" loading="lazy"><figcaption>Dashboard FreePBX: état Asterisk, services web, charge et alertes modules.</figcaption></figure>
-                    <figure><img src="images/Capture d’écran du 2026-06-11 13-00-05.png" alt="Extensions FreePBX" loading="lazy"><figcaption>Extensions SIP configurées: 100 Albert Wesker, 200 Chris Redfield, 300 Leon Kennedy.</figcaption></figure>
-                    <figure><img src="images/Capture d’écran du 2026-06-11 13-01-15.png" alt="Statut FreePBX" loading="lazy"><figcaption><code>freepbx.service</code> actif: Asterisk, PHP et composants Node chargés.</figcaption></figure>
-                    <figure><img src="images/Capture d’écran du 2026-06-11 13-01-29.png" alt="Statut FreePBX détaillé" loading="lazy"><figcaption>Vérification détaillée du service FreePBX et des sessions système Asterisk.</figcaption></figure>
-                    <figure><img src="images/Capture d’écran du 2026-06-11 13-01-54.png" alt="Adresse IP serveur téléphonique" loading="lazy"><figcaption>Adresse du serveur téléphonique: <code>192.168.30.10/24</code> sur <code>enp2s0</code>.</figcaption></figure>
-                </div>
-            </section>
-
-            <section class="section reveal" id="securite">
-                <div class="section-heading">
-                    <p class="eyebrow">Défense et contrôles</p>
-                    <h2>8. Sécurité, attaques et contre-mesures</h2>
-                    <p>
-                        Les contre-mesures répondent directement au sujet: segmentation, filtrage, DHCP
-                        Snooping, Port-Security, logs d'authentification, IDS et supervision.
-                    </p>
-                </div>
-
-                <div class="security-list">
-                    <article>
-                        <h3>Rogue DHCP</h3>
-                        <p>
-                            Un serveur DHCP pirate pourrait distribuer une fausse passerelle et détourner le trafic.
-                            La défense consiste à activer DHCP Snooping et à ne faire confiance qu'aux ports
-                            légitimes reliés au serveur ou au routeur.
-                        </p>
-                        <pre><code>ip dhcp snooping
-ip dhcp snooping vlan 10,20,30,40,50,60
-interface g1/0/24
- ip dhcp snooping trust</code></pre>
-                    </article>
-                    <article>
-                        <h3>DHCP starvation</h3>
-                        <p>
-                            Une attaque peut saturer les baux DHCP en générant de nombreuses adresses MAC.
-                            Port-Security limite le nombre d'adresses apprises par port et réduit la surface
-                            d'abus sur les prises utilisateurs.
-                        </p>
-                        <pre><code>interface range g1/0/1-16
- switchport port-security
- switchport port-security maximum 2
- switchport port-security mac-address sticky
- switchport port-security violation restrict
- ip dhcp snooping limit rate 10</code></pre>
-                    </article>
-                    <article>
-                        <h3>Mots de passe erronés répétés</h3>
-                        <p>
-                            Côté Windows, les échecs d'ouverture de session sont visibles dans les journaux
-                            de sécurité, notamment via l'événement 4625. Cette trace permet de détecter une
-                            tentative de force brute ou un utilisateur verrouillé.
-                        </p>
-                    </article>
-                    <article>
-                        <h3>Supervision IDS</h3>
-                        <p>
-                            Suricata inspecte le trafic, EveBox agrège les événements et les tableaux de bord
-                            rendent les alertes présentables pendant la démonstration. Cela transforme les
-                            logs bruts en preuves exploitables.
-                        </p>
-                    </article>
-                </div>
-            </section>
-
-            <section class="section reveal" id="preuves-annexe">
-                <div class="section-heading">
-                    <p class="eyebrow">Annexe technique</p>
-                    <h2>9. Dossier de preuves</h2>
-                    <p>
-                        Les captures conservées dans le dossier servent de preuves de configuration,
-                        de validation et d'exploitation. Elles permettent de retrouver rapidement
-                        chaque élément pendant la démonstration.
-                    </p>
-                </div>
-
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Catégorie</th>
-                                <th>Preuves conservées</th>
-                                <th>Utilité pendant la démonstration</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr><td>Réseau Cisco</td><td>1.PNG, 2.PNG, 3.PNG, 4.PNG, 12.PNG, 22.PNG, 32.PNG</td><td>VLAN, trunk, sous-interfaces, NAT/PAT, route par défaut et vérification d'interfaces.</td></tr>
-                            <tr><td>Firewall</td><td>Captures du 16 juin 08:27-08:28</td><td>Stormshield SN210, interface externe, objets et configuration de filtrage.</td></tr>
-                            <tr><td>Windows Server</td><td>D241..., 525..., 259..., B96..., 444..., AE7..., F1E..., 313..., 860..., 21A..., image.png</td><td>Installation AD DS, promotion du domaine, création d'utilisateurs et options de compte.</td></tr>
-                            <tr><td>DHCP</td><td>48B..., 437..., 54F..., 97E..., 6FD..., 715...</td><td>Rôle DHCP, étendue VLAN 10, plage d'adresses, passerelle, DNS et console finale.</td></tr>
-                            <tr><td>Linux / Supervision</td><td>Captures du 16 juin 08:21-08:25</td><td>Suricata, EveBox, Docker, dashboard d'alertes et surveillance système.</td></tr>
-                            <tr><td>FreePBX et VoIP</td><td>Captures du 11 juin 12:59-13:01</td><td>Dashboard FreePBX, extensions SIP, service actif et adresse IP du serveur téléphonique.</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <section class="section reveal" id="bilan">
-                <div class="section-heading">
-                    <p class="eyebrow">Analyse critique</p>
-                    <h2>10. Bilan, problèmes et améliorations</h2>
-                    <p>
-                        L'infrastructure atteint les objectifs principaux: segmentation, connectivité, services
-                        centraux, intranet, téléphonie et supervision. Le compte rendu doit aussi montrer les
-                        limites et les pistes réalistes d'amélioration.
-                    </p>
-                </div>
-
-                <div class="cards three">
-                    <article class="info-card">
-                        <h3>Points forts</h3>
-                        <p>
-                            Architecture claire, VLAN cohérents, services centralisés, preuves nombreuses,
-                            démarche de sécurité visible et supervision plus avancée que le minimum demandé.
-                        </p>
-                    </article>
-                    <article class="info-card warning">
-                        <h3>Limites</h3>
-                        <p>
-                            Un seul routeur, un seul switch et un seul contrôleur de domaine créent des points
-                            uniques de panne. Certaines preuves de brute force Windows restent à compléter si
-                            aucune capture Event Viewer n'a été prise.
-                        </p>
-                    </article>
-                    <article class="info-card success">
-                        <h3>Améliorations</h3>
-                        <p>
-                            Ajouter un second contrôleur de domaine, documenter les règles firewall finales,
-                            automatiser les sauvegardes et produire une capture filtrée sur l'Event ID 4625.
-                        </p>
-                    </article>
-                </div>
-
-                <div class="final-note">
-                    <h3>Conclusion</h3>
-                    <p>
-                        Le projet Dale & Dawson répond à la logique d'une PME: les flux sont séparés, les
-                        identités sont centralisées, les services critiques sont regroupés dans une zone
-                        serveurs, les sorties Internet passent par un point de contrôle et les preuves
-                        techniques permettent de défendre les choix à l'oral.
-                    </p>
-                </div>
-            </section>
-        </main>
-    </div>
-
-    <button class="to-top" type="button" aria-label="Retour en haut">↑</button>
-
-    <script>
-        const progress = document.querySelector('.progress');
-        const topButton = document.querySelector('.to-top');
-        const reveals = document.querySelectorAll('.reveal');
-
-        function updateProgress() {
-            const max = document.documentElement.scrollHeight - window.innerHeight;
-            const value = max > 0 ? (window.scrollY / max) * 100 : 0;
-            progress.style.width = `${value}%`;
-            topButton.classList.toggle('visible', window.scrollY > 700);
-        }
-
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) entry.target.classList.add('visible');
-            });
-        }, { threshold: 0.12 });
-
-        reveals.forEach((section) => observer.observe(section));
-        window.addEventListener('scroll', updateProgress, { passive: true });
-        topButton.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-        updateProgress();
-    </script>
+    <footer class="footer"><div class="footer-grid"><div><strong>Dale & Dawson</strong><br>Réseaux & Télécommunications · SAE 204</div><div>Benjamin · Oleh · Adam<br><a href="english.html">English version →</a></div></div></footer>
+    <script src="site-assets/site.js"></script>
 </body>
 </html>

@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Compte rendu technique complet de l’infrastructure Dale & Dawson.">
+    <title>Rapport technique complet — Dale & Dawson</title>
+    <link rel="stylesheet" href="site-assets/site.css">
+</head>
+<body>
+<div class="progress"></div>
+<header class="header">
+    <nav class="nav" aria-label="Navigation principale">
+        <a class="brand" href="index.html"><span class="brand-mark">D&D</span>Dale & Dawson</a>
+        <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+        <div class="nav-links">
+            <a href="index.html">Accueil</a>
+            <a href="architecture.html">Architecture</a>
+            <a href="services.html">Services</a>
+            <a href="security.html">Cybersécurité</a>
+            <a class="active" href="report.html">Rapport</a>
+            <a href="scripts.html">Scripts</a>
+            <a class="language" href="#english" lang="en">EN</a>
+            <a class="console" href="intranet.html">Console SOC</a>
+        </div>
+    </nav>
+</header>
+
+<main class="report">
+    <section class="hero report-hero">
+        <div>
+            <p class="eyebrow reveal">SAE 204 · Groupe 8 · Rapport final</p>
+            <h1 class="reveal">Concevoir, déployer et <span>défendre</span> une infrastructure de PME.</h1>
+            <p class="lead reveal">Ce rapport relie chaque choix technique à sa mise en œuvre, sa preuve et son intérêt pour Dale & Dawson.</p>
+            <div class="actions reveal">
+                <a class="button primary" href="#synthese">Commencer la lecture →</a>
+                <a class="button ghost" href="#english">English section</a>
+            </div>
+        </div>
+        <div class="report-cover reveal">
+            <span>Infrastructure finale</span>
+            <strong>6 VLAN</strong>
+            <div><b>Identité</b> Active Directory</div>
+            <div><b>Réseau</b> Cisco + Stormshield</div>
+            <div><b>Détection</b> Suricata + mini-SOC</div>
+            <div><b>Services</b> Mail + Web + VoIP</div>
+            <small>Benjamin · Oleh · Adam — Juin 2026</small>
+        </div>
+    </section>
+
+    <nav class="report-toc reveal" aria-label="Sommaire du rapport">
+        <a href="#synthese">01 Synthèse</a>
+        <a href="#architecture">02 Architecture</a>
+        <a href="#windows">03 Windows</a>
+        <a href="#fichiers">04 Fichiers</a>
+        <a href="#mail">05 Mail</a>
+        <a href="#linux">06 Linux</a>
+        <a href="#intranet">07 Intranet</a>
+        <a href="#soc">08 SOC</a>
+        <a href="#securite">09 Sécurité</a>
+        <a href="#voip">10 VoIP</a>
+        <a href="#english">11 English</a>
+    </nav>
+
+    <section class="section report-section" id="synthese">
+        <div class="section-head reveal">
+            <h2>Le projet en <span>une page.</span></h2>
+            <p>La consigne demandait une infrastructure fonctionnelle, documentée, sécurisée et démontrable. Nous avons construit une plateforme complète plutôt qu’un assemblage de services isolés.</p>
+        </div>
+        <div class="grid three">
+            <article class="card reveal"><span class="card-number">BESOIN</span><h3>Une PME connectée</h3><p>Des utilisateurs, des serveurs, de la téléphonie, du Wi-Fi, des fichiers partagés et une sortie Internet contrôlée.</p></article>
+            <article class="card reveal"><span class="card-number">RÉPONSE</span><h3>Une architecture segmentée</h3><p>Six VLAN séparent les métiers, les serveurs, la VoIP, le Wi-Fi et les périphériques.</p></article>
+            <article class="card reveal"><span class="card-number">CONTRÔLE</span><h3>Une sécurité observable</h3><p>Suricata, EveBox, Kuma, ClamAV et le mini-SOC transforment les événements en informations exploitables.</p></article>
+        </div>
+        <div class="report-flow reveal">
+            <div><b>1</b><span>Segmenter</span><small>VLAN et zones</small></div>
+            <i>→</i><div><b>2</b><span>Centraliser</span><small>AD, DNS, DHCP</small></div>
+            <i>→</i><div><b>3</b><span>Publier</span><small>Web, mail, VoIP</small></div>
+            <i>→</i><div><b>4</b><span>Surveiller</span><small>IDS et disponibilité</small></div>
+            <i>→</i><div><b>5</b><span>Expliquer</span><small>Site et preuves</small></div>
+        </div>
+    </section>
+
+    <section class="section report-section" id="architecture">
+        <div class="section-head reveal">
+            <h2>Architecture réseau et <span>frontière de confiance.</span></h2>
+            <p>Chaque famille d’équipements possède son réseau, sa passerelle et son rôle. Ce découpage limite les diffusions et prépare le filtrage inter-zones.</p>
+        </div>
+        <div class="report-table reveal">
+            <table>
+                <thead><tr><th>VLAN</th><th>Zone</th><th>Réseau</th><th>Passerelle</th><th>Fonction</th></tr></thead>
+                <tbody>
+                    <tr><td>10</td><td>Direction</td><td>192.168.10.0/24</td><td>192.168.10.254</td><td>Postes et données sensibles</td></tr>
+                    <tr><td>20</td><td>Employés</td><td>192.168.20.0/24</td><td>192.168.20.254</td><td>Utilisateurs métier</td></tr>
+                    <tr><td>30</td><td>VoIP</td><td>192.168.30.0/24</td><td>192.168.30.254</td><td>FreePBX et téléphones SIP</td></tr>
+                    <tr><td>40</td><td>Serveurs</td><td>192.168.40.0/24</td><td>192.168.40.254</td><td>AD, Linux, web et supervision</td></tr>
+                    <tr><td>50</td><td>Wi-Fi</td><td>192.168.50.0/24</td><td>192.168.50.254</td><td>Clients sans fil</td></tr>
+                    <tr><td>60</td><td>Périphériques</td><td>192.168.60.0/24</td><td>192.168.60.254</td><td>Imprimantes et caméras</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="grid two report-notes">
+            <article class="card reveal"><span class="card-number">CISCO</span><h3>Commutation, routage et NAT</h3><p>Les ports access imposent le VLAN. Le trunk 802.1Q transporte les segments vers les sous-interfaces du routeur. Le NAT/PAT traduit les adresses privées vers <code>172.25.0.121</code>.</p></article>
+            <article class="card reveal"><span class="card-number">STORMSHIELD</span><h3>Filtrage à la frontière</h3><p>Le pare-feu matérialise la limite entre le WAN et les réseaux internes. Les objets et règles rendent les flux autorisés plus lisibles qu’un simple routage.</p></article>
+        </div>
+        <div class="proof-grid reveal">
+            <figure><img src="images/22.PNG" alt="Ports affectés aux VLAN Cisco"><figcaption><b>VLAN.</b> Affectation des ports métiers.</figcaption></figure>
+            <figure><img src="images/12.PNG" alt="Trunk Cisco"><figcaption><b>Trunk.</b> Transport 802.1Q entre équipements.</figcaption></figure>
+            <figure><img src="images/2.PNG" alt="Sous-interfaces Cisco"><figcaption><b>Routage.</b> Passerelles logiques des VLAN.</figcaption></figure>
+            <figure><img src="images/4.PNG" alt="NAT et route par défaut"><figcaption><b>Sortie WAN.</b> ACL, PAT et route par défaut.</figcaption></figure>
+            <figure><img src="images/Capture d’écran du 2026-06-16 08-27-47.png" alt="Interface externe Stormshield"><figcaption><b>Firewall.</b> Interface externe 172.25.0.121/16.</figcaption></figure>
+            <figure><img src="images/report/router-ssh-connected.png" alt="Connexion SSH au routeur"><figcaption><b>Administration.</b> Connexion SSH au routeur.</figcaption></figure>
+        </div>
+    </section>
+
+    <section class="section report-section" id="windows">
+        <div class="section-head reveal">
+            <h2>Active Directory, DNS et <span>DHCP.</span></h2>
+            <p>Le serveur Windows centralise l’identité. Un utilisateur dispose d’un compte unique, de groupes et de droits réutilisés par les fichiers, le mail et l’intranet.</p>
+        </div>
+        <div class="grid three">
+            <article class="card reveal"><span class="card-number">AD DS</span><h3>Domaine dnd.com</h3><p>La forêt et le domaine structurent les comptes. Le nom NetBIOS <code>DALEANDDAWSON</code> facilite l’identification Windows.</p></article>
+            <article class="card reveal"><span class="card-number">DNS</span><h3>Résolution interne</h3><p>Les clients retrouvent les services par leur nom et localisent le contrôleur de domaine lors de l’ouverture de session.</p></article>
+            <article class="card reveal"><span class="card-number">DHCP</span><h3>Configuration automatique</h3><p>Chaque étendue fournit une adresse, la passerelle du VLAN et le DNS interne. Les serveurs conservent une IP fixe.</p></article>
+        </div>
+        <div class="proof-grid reveal">
+            <figure><img src="images/B96C880B-1F18-4141-8749-F04B10BAC887.png" alt="Sélection du rôle AD DS"><figcaption>Sélection du rôle AD DS.</figcaption></figure>
+            <figure><img src="images/AE783C54-61A7-4873-9E6D-2E586BE88007.png" alt="Création de la forêt dnd.com"><figcaption>Création de la forêt <code>dnd.com</code>.</figcaption></figure>
+            <figure><img src="images/860A185D-ACCF-41CA-B743-72275457F498.png" alt="Utilisateurs Active Directory"><figcaption>Comptes et objets dans ADUC.</figcaption></figure>
+            <figure><img src="images/437206E7-A625-4C20-9C51-B0B8AF21E392.png" alt="Étendue DHCP VLAN 10"><figcaption>Étendue DHCP du VLAN Direction.</figcaption></figure>
+            <figure><img src="images/97EE7F2F-544C-415D-BBFA-DABDB68AFBFB.png" alt="Passerelle DHCP"><figcaption>Option 003 : passerelle du VLAN.</figcaption></figure>
+            <figure><img src="images/71579659-DE4E-4B9C-9819-D3B19600586B.png" alt="Console DHCP finale"><figcaption>Console DHCP et étendues finales.</figcaption></figure>
+        </div>
+    </section>
+
+    <section class="section report-section" id="fichiers">
+        <div class="section-head reveal">
+            <h2>Partages, permissions et <span>quotas.</span></h2>
+            <p>Les ressources ne sont pas seulement accessibles : elles sont attribuées par rôle. Un dossier personnel isole les données de chaque utilisateur et un partage commun facilite le travail collectif.</p>
+        </div>
+        <div class="report-flow compact reveal">
+            <div><b>1</b><span>Compte AD</span><small>Identité</small></div><i>→</i>
+            <div><b>2</b><span>Groupe</span><small>Rôle métier</small></div><i>→</i>
+            <div><b>3</b><span>ACL NTFS</span><small>Droit réel</small></div><i>→</i>
+            <div><b>4</b><span>Partage SMB</span><small>Accès réseau</small></div><i>→</i>
+            <div><b>5</b><span>Quota</span><small>5 Go maîtrisés</small></div>
+        </div>
+        <div class="proof-grid reveal">
+            <figure><img src="images/report/shares-windows-drives.png" alt="Lecteurs réseau Windows"><figcaption>Lecteurs personnels et partagés visibles sur le poste.</figcaption></figure>
+            <figure><img src="images/report/windows-shared-folders.png" alt="Dossiers partagés Windows Server"><figcaption>Arborescence des dossiers utilisateurs.</figcaption></figure>
+            <figure><img src="images/report/share-albert-permissions.png" alt="Permissions Albert Wesker"><figcaption>Albert Wesker possède les droits sur son dossier.</figcaption></figure>
+            <figure><img src="images/report/share-domain-permissions.png" alt="Permissions du partage commun"><figcaption>Les utilisateurs du domaine accèdent au commun.</figcaption></figure>
+            <figure><img src="images/report/quota-template.png" alt="Modèle de quota"><figcaption>Modèle de quota appliqué aux dossiers.</figcaption></figure>
+            <figure><img src="images/report/quota-manager.png" alt="Gestionnaire de quotas"><figcaption>Suivi centralisé des limites de stockage.</figcaption></figure>
+        </div>
+    </section>
+
+    <section class="section report-section" id="mail">
+        <div class="section-head reveal">
+            <h2>Serveur mail : Postfix, Dovecot et <span>LDAP.</span></h2>
+            <p>Cette partie relie le serveur Linux à l’annuaire Windows. Postfix reçoit et distribue les messages ; Dovecot présente les boîtes IMAP ; LDAP associe les comptes du domaine aux boîtes virtuelles.</p>
+        </div>
+        <div class="grid three">
+            <article class="card reveal"><span class="card-number">SMTP</span><h3>Postfix transporte</h3><p>Il écoute les connexions SMTP, applique les paramètres TLS et remet les messages dans les boîtes virtuelles.</p></article>
+            <article class="card reveal"><span class="card-number">IMAP</span><h3>Dovecot présente</h3><p>Il expose les messages aux clients, définit l’emplacement Maildir et gère l’authentification.</p></article>
+            <article class="card reveal"><span class="card-number">LDAP</span><h3>AD identifie</h3><p>Dovecot interroge <code>dnd.com</code> pour utiliser les comptes de domaine au lieu de recréer des identités Linux.</p></article>
+        </div>
+        <div class="report-flow compact reveal">
+            <div><b>1</b><span>Thunderbird</span><small>Envoie en SMTP</small></div><i>→</i>
+            <div><b>2</b><span>Postfix</span><small>Route le message</small></div><i>→</i>
+            <div><b>3</b><span>Maildir</span><small>Stocke le courrier</small></div><i>→</i>
+            <div><b>4</b><span>Dovecot</span><small>Expose en IMAP</small></div><i>→</i>
+            <div><b>5</b><span>LDAP AD</span><small>Valide le compte</small></div>
+        </div>
+        <div class="proof-grid reveal">
+            <figure><img src="images/report/postfix-main-config.png" alt="Configuration principale Postfix"><figcaption>Postfix : domaine, interfaces et boîtes virtuelles.</figcaption></figure>
+            <figure><img src="images/report/postfix-virtual-mailbox.png" alt="Table des boîtes Postfix"><figcaption>Correspondance comptes → Maildir.</figcaption></figure>
+            <figure><img src="images/report/dovecot-mail-location.png" alt="Emplacement Maildir Dovecot"><figcaption>Dovecot : emplacement des messages.</figcaption></figure>
+            <figure><img src="images/report/dovecot-ldap-query.png" alt="Requête LDAP Dovecot"><figcaption>Filtre LDAP basé sur le compte AD.</figcaption></figure>
+            <figure><img src="images/report/mail-thunderbird-server.png" alt="Serveur IMAP Thunderbird"><figcaption>Configuration du serveur entrant dans Thunderbird.</figcaption></figure>
+            <figure><img src="images/report/mail-thunderbird-smtp.png" alt="Serveur SMTP Thunderbird"><figcaption>Configuration du serveur sortant SMTP.</figcaption></figure>
+        </div>
+    </section>
+
+    <section class="section report-section" id="linux">
+        <div class="section-head reveal">
+            <h2>Linux, Apache et <span>déploiement.</span></h2>
+            <p>Le serveur Linux héberge le site, l’API PHP, le mini-SOC et les collecteurs. Apache publie le contenu et agit aussi comme reverse proxy vers Kuma et EveBox.</p>
+        </div>
+        <div class="grid two">
+            <article class="card reveal"><span class="card-number">APACHE</span><h3>Un point d’entrée unique</h3><p>Le virtual host sert <code>/var/www/site</code>, interdit les dossiers sensibles et transmet les chemins dédiés aux tableaux de bord internes.</p></article>
+            <article class="card reveal"><span class="card-number">DÉPLOIEMENT</span><h3>Git + tâche planifiée</h3><p>Un script <code>git pull</code> actualise le site. Une tâche cron peut le lancer régulièrement et conserver un journal de résultat.</p></article>
+        </div>
+        <div class="proof-grid reveal">
+            <figure><img src="images/report/apache-vhost.png" alt="Virtual host Apache"><figcaption>Virtual host, DocumentRoot et restrictions Apache.</figcaption></figure>
+            <figure><img src="images/report/git-pull-script.png" alt="Script de déploiement Git"><figcaption>Script de mise à jour avec journalisation.</figcaption></figure>
+            <figure><img src="images/report/cron-deployment.png" alt="Tâche cron de déploiement"><figcaption>Exécution planifiée du script de déploiement.</figcaption></figure>
+            <figure><img src="images/report/putty-ssh-key.png" alt="Clé SSH dans PuTTY"><figcaption>Clé privée utilisée pour l’administration SSH.</figcaption></figure>
+        </div>
+    </section>
+
+    <section class="section report-section" id="intranet">
+        <div class="section-head reveal">
+            <h2>Comment fonctionne <span>l’intranet.</span></h2>
+            <p>L’intranet n’est pas une page statique. Il associe une authentification LDAP, une API PHP, des droits par rôle et des données techniques collectées sur le serveur.</p>
+        </div>
+        <div class="report-architecture reveal">
+            <div><span>01</span><b>Navigateur</b><small>Formulaire et tableaux</small></div>
+            <i>→</i><div><span>02</span><b>API PHP</b><small>Contrôle la session</small></div>
+            <i>→</i><div><span>03</span><b>LDAP / AD</b><small>Vérifie le mot de passe</small></div>
+            <i>→</i><div><span>04</span><b>Rôle</b><small>Admin ou employé</small></div>
+            <i>→</i><div><span>05</span><b>Mini-SOC</b><small>Affiche les données</small></div>
+        </div>
+        <div class="grid two">
+            <article class="card reveal"><span class="card-number">AUTHENTIFICATION</span><h3>LDAP et session serveur</h3><p>L’API refuse les comptes non autorisés, tente un bind LDAP puis crée une session PHP. Les pages administrateur et les sources des scripts exigent un rôle admin côté serveur.</p></article>
+            <article class="card reveal"><span class="card-number">JOURNALISATION</span><h3>Chaque tentative laisse une trace</h3><p>Le résultat, le compte, l’adresse IP, la date et la raison sont enregistrés. Le détecteur Bash alerte lorsqu’un compte ou une IP dépasse cinq échecs en cinq minutes.</p></article>
+            <article class="card reveal"><span class="card-number">UTILISATEURS</span><h3>Des vues adaptées au rôle</h3><p>Les employés accèdent aux fonctions métier. Les administrateurs voient le SOC, les journaux, le réseau et les scripts installés.</p></article>
+            <article class="card reveal"><span class="card-number">ACTUALISATION</span><h3>Des données fraîches</h3><p>Le navigateur recharge l’API chaque minute. Un collecteur systemd produit les états ClamAV, Suricata et les événements physiques.</p></article>
+        </div>
+        <div class="cta reveal"><div><h2>Tester l’intranet</h2><p>Albert Wesker et le compte SOC disposent des droits administrateur.</p></div><a class="button primary" href="intranet.html">Ouvrir l’intranet →</a></div>
+    </section>
+
+    <section class="section report-section" id="soc">
+        <div class="section-head reveal">
+            <h2>Suricata, EveBox, Kuma et le <span>mini-SOC.</span></h2>
+            <p>Ces outils couvrent des besoins différents. Les confondre réduirait la qualité du diagnostic : Suricata détecte, EveBox explore, Kuma vérifie la disponibilité et le mini-SOC corrèle.</p>
+        </div>
+        <div class="grid three">
+            <article class="card reveal"><span class="card-number">SURICATA</span><h3>Inspection réseau</h3><p>Le moteur lit les paquets sur l’interface, applique ses règles et écrit les événements structurés dans <code>eve.json</code>.</p></article>
+            <article class="card reveal"><span class="card-number">EVEBOX</span><h3>Analyse des alertes</h3><p>Le conteneur lit <code>eve.json</code> en lecture seule et offre des filtres, tendances et détails de flux.</p></article>
+            <article class="card reveal"><span class="card-number">KUMA</span><h3>Disponibilité</h3><p>Les moniteurs testent les ports et applications stables. Kuma indique si AD, DNS ou FreePBX répondent.</p></article>
+        </div>
+        <div class="visual-split">
+            <img class="screenshot reveal" src="images/Capture d’écran du 2026-06-16 08-24-06.png" alt="Tableau de bord EveBox">
+            <div class="content-panel reveal">
+                <p class="eyebrow">Corrélation locale</p>
+                <h2>Le mini-SOC simplifie la lecture.</h2>
+                <p>Il rassemble les alertes Suricata, les services Kuma, les connexions intranet, les analyses ClamAV et les événements USB/Ethernet. Les messages techniques sont traduits en actions compréhensibles.</p>
+                <div class="terminal"><div><span class="ok">✓</span> Suricata active</div><div><span class="ok">✓</span> ClamAV signatures current</div><div><span class="info">!</span> Login threshold: more than 5</div><div><span class="info">↻</span> Refresh every 60 seconds</div></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section report-section" id="securite">
+        <div class="section-head reveal">
+            <h2>Sécurité réseau, antivirus et <span>accès physique.</span></h2>
+            <p>La défense suit plusieurs couches : empêcher les comportements simples, détecter les anomalies et conserver les traces nécessaires à l’explication.</p>
+        </div>
+        <div class="grid three">
+            <article class="card reveal"><span class="card-number">DHCP</span><h3>Snooping et limitation</h3><p>Les ports de confiance peuvent répondre au DHCP. La limitation de débit réduit le risque de starvation.</p></article>
+            <article class="card reveal"><span class="card-number">CLAMAV</span><h3>Analyse automatisée</h3><p>Les signatures sont actualisées chaque heure. Une analyse hebdomadaire couvre les fichiers utilisateurs et chaque volume USB monté est vérifié.</p></article>
+            <article class="card reveal"><span class="card-number">PHYSIQUE</span><h3>USB et Ethernet</h3><p>Les branchements et débranchements USB ainsi que les changements du lien Ethernet sont horodatés dans le journal.</p></article>
+        </div>
+        <div class="grid two">
+            <article class="card reveal"><span class="card-number">SCRIPT LOGIN</span><h3>Alerte après cinq échecs</h3><p>Un script Bash parcourt les logs chaque minute. À partir du sixième échec sur cinq minutes, il émet une alerte pour le compte et pour l’adresse IP, sans répéter indéfiniment le même signal.</p></article>
+            <article class="card reveal"><span class="card-number">PRINCIPE</span><h3>Signaler, ne pas supprimer</h3><p>ClamAV journalise les menaces mais ne détruit pas automatiquement le fichier : cette décision évite une perte sur faux positif et laisse une preuve à analyser.</p></article>
+        </div>
+        <div class="cta reveal"><div><h2>Lire les scripts courts</h2><p>Suricata, Kuma, collecteur SOC, ClamAV, USB et détection des échecs.</p></div><a class="button primary" href="scripts.html">Page Scripts →</a></div>
+    </section>
+
+    <section class="section report-section" id="voip">
+        <div class="section-head reveal">
+            <h2>Téléphonie IP avec <span>FreePBX.</span></h2>
+            <p>La téléphonie est isolée dans le VLAN 30. Le serveur <code>192.168.30.10</code> porte Asterisk et les extensions SIP des utilisateurs.</p>
+        </div>
+        <div class="proof-grid reveal">
+            <figure><img src="images/Capture d’écran du 2026-06-11 12-59-32.png" alt="Dashboard FreePBX"><figcaption>État général de FreePBX et Asterisk.</figcaption></figure>
+            <figure><img src="images/Capture d’écran du 2026-06-11 13-00-05.png" alt="Extensions SIP FreePBX"><figcaption>Extensions 100, 200 et 300.</figcaption></figure>
+            <figure><img src="images/Capture d’écran du 2026-06-11 13-01-15.png" alt="Service FreePBX actif"><figcaption>Service FreePBX actif au démarrage.</figcaption></figure>
+        </div>
+    </section>
+
+    <section class="section report-section english-report" id="english" lang="en">
+        <div class="section-head reveal">
+            <h2>English technical <span>overview.</span></h2>
+            <p>This section provides a complete English explanation of the deployed platform, its security model and its operational value.</p>
+        </div>
+        <div class="english-intro reveal">
+            <p class="eyebrow">Full English section</p>
+            <h3>A monitored infrastructure for a connected small business</h3>
+            <p>Dale & Dawson required more than Internet access. The company needed separated business networks, centralised user accounts, shared resources, internal communication tools and visible security controls. Our final platform combines Cisco networking, Windows Server, Linux services and a small security operations dashboard.</p>
+        </div>
+        <div class="grid two">
+            <article class="card reveal"><span class="card-number">NETWORK DESIGN</span><h3>Segmentation before filtering</h3><p>Six VLANs separate management, employees, voice, servers, Wi-Fi and peripherals. Access ports prevent endpoints from selecting another network, while an 802.1Q trunk carries authorised VLANs. Inter-VLAN routing uses predictable <code>.254</code> gateways and NAT/PAT provides controlled Internet access.</p></article>
+            <article class="card reveal"><span class="card-number">IDENTITY</span><h3>One account, several services</h3><p>Active Directory manages users and groups in the <code>dnd.com</code> domain. DNS allows clients to locate internal resources and DHCP supplies the correct address, gateway and name server for each network.</p></article>
+            <article class="card reveal"><span class="card-number">BUSINESS SERVICES</span><h3>Files, email and telephony</h3><p>SMB folders use role-based permissions and storage quotas. Postfix and Dovecot provide SMTP and IMAP services linked to LDAP. FreePBX supplies SIP extensions in the dedicated voice VLAN.</p></article>
+            <article class="card reveal"><span class="card-number">WEB PLATFORM</span><h3>Report and authenticated intranet</h3><p>Apache serves the public report and the PHP intranet. The API validates credentials against LDAP, creates a server-side session and restricts administrative pages. Every login attempt is stored for later investigation.</p></article>
+            <article class="card reveal"><span class="card-number">MONITORING</span><h3>Detection is different from availability</h3><p>Suricata inspects network traffic and writes structured events. EveBox helps investigate these alerts. Uptime Kuma checks whether critical services answer. The mini-SOC correlates both sources with authentication, antivirus and physical events.</p></article>
+            <article class="card reveal"><span class="card-number">HOST SECURITY</span><h3>Antivirus and physical activity</h3><p>ClamAV updates its signatures every hour, scans user directories weekly and checks mounted USB storage. Additional scripts log USB connections, Ethernet link changes and more than five failed intranet logins within five minutes.</p></article>
+        </div>
+        <div class="english-conclusion reveal">
+            <strong>Final assessment</strong>
+            <p>The project meets its main operational goals: traffic is separated, identities are centralised, services are available and security events can be explained. The main production limitation is resilience: a second domain controller, redundant network equipment and automated backups would remove the current single points of failure.</p>
+        </div>
+    </section>
+
+    <section class="section report-section" id="bilan">
+        <div class="section-head reveal">
+            <h2>Bilan critique et <span>améliorations.</span></h2>
+            <p>Une infrastructure réussie ne se limite pas à ce qui fonctionne : elle identifie aussi ses dépendances et la prochaine étape réaliste.</p>
+        </div>
+        <div class="grid three">
+            <article class="card reveal"><span class="card-number">FORT</span><h3>Cohérence globale</h3><p>Adressage régulier, séparation claire, comptes centralisés, preuves réelles et sécurité visible.</p></article>
+            <article class="card reveal"><span class="card-number">LIMITE</span><h3>Points uniques de panne</h3><p>Un seul contrôleur de domaine, un seul switch et un seul routeur restent des dépendances critiques.</p></article>
+            <article class="card reveal"><span class="card-number">SUITE</span><h3>Résilience et sauvegarde</h3><p>Ajouter un second DC, sauvegarder les configurations, tester la restauration et documenter les règles firewall finales.</p></article>
+        </div>
+    </section>
+</main>
+
+<footer class="footer"><div class="footer-grid"><div><strong>Dale & Dawson</strong><br>Rapport technique SAE 204</div><div>Benjamin · Oleh · Adam<br><a href="#top">Retour en haut ↑</a></div></div></footer>
+<script src="site-assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Architecture réseau segmentée de Dale & Dawson.">
+    <title>Architecture réseau — Dale & Dawson</title><link rel="stylesheet" href="site-assets/site.css">
+</head>
+<body>
+<div class="progress"></div>
+<header class="header"><nav class="nav"><a class="brand" href="index.html"><span class="brand-mark">D&D</span>Dale & Dawson</a><button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button><div class="nav-links"><a href="index.html">Accueil</a><a class="active" href="architecture.html">Architecture</a><a href="services.html">Services</a><a href="security.html">Cybersécurité</a><a href="report.html">Rapport</a><a href="scripts.html">Scripts</a><a class="language" href="english.html">EN</a><a class="console" href="intranet.html">Console SOC</a></div></nav></header>
+<main>
+    <section class="hero compact">
+        <div><p class="eyebrow reveal">Couche 01 · Réseau</p><h1 class="reveal">Séparer les flux pour <span>maîtriser le risque.</span></h1><p class="lead reveal">Six domaines de diffusion, un routage contrôlé et une frontière réseau unique rendent l’infrastructure lisible et administrable.</p></div>
+        <div class="terminal reveal"><div class="bar">● ● ● &nbsp; core-switch/running-config</div><div><span class="info">interface</span> GigabitEthernet1/0/24</div><div>&nbsp; switchport trunk encapsulation dot1q</div><div>&nbsp; switchport mode trunk</div><br><div><span class="info">interface</span> GigabitEthernet0/0.40</div><div>&nbsp; encapsulation dot1Q 40</div><div>&nbsp; ip address <span class="ok">192.168.40.254</span> 255.255.255.0</div></div>
+    </section>
+    <section class="section">
+        <div class="section-head reveal"><h2>Plan d’adressage <span>cohérent.</span></h2><p>La passerelle de chaque réseau termine en .254. Les serveurs restent en IP fixe ; les clients sont distribués par DHCP.</p></div>
+        <div class="vlan-list reveal">
+            <div class="vlan"><strong>VLAN 10</strong><span>Direction <small>· documents sensibles</small></span><code>192.168.10.0/24</code></div>
+            <div class="vlan"><strong>VLAN 20</strong><span>Employés <small>· postes utilisateurs</small></span><code>192.168.20.0/24</code></div>
+            <div class="vlan"><strong>VLAN 30</strong><span>Téléphonie <small>· FreePBX et SIP</small></span><code>192.168.30.0/24</code></div>
+            <div class="vlan"><strong>VLAN 40</strong><span>Serveurs <small>· AD, Linux, supervision</small></span><code>192.168.40.0/24</code></div>
+            <div class="vlan"><strong>VLAN 50</strong><span>Wi-Fi <small>· clients sans fil</small></span><code>192.168.50.0/24</code></div>
+            <div class="vlan"><strong>VLAN 60</strong><span>Périphériques <small>· imprimante et caméras</small></span><code>192.168.60.0/24</code></div>
+        </div>
+    </section>
+    <section class="section">
+        <div class="section-head reveal"><h2>Du poste client <span>jusqu’à Internet.</span></h2><p>Le chemin est prévisible : chaque étape peut être testée et filtrée séparément.</p></div>
+        <div class="flow reveal"><div class="flow-step"><strong>Client</strong>VLAN métier</div><div class="flow-step"><strong>Switch</strong>Port access</div><div class="flow-step"><strong>Routeur</strong>Inter-VLAN</div><div class="flow-step"><strong>Firewall</strong>Filtrage + NAT</div><div class="flow-step"><strong>WAN</strong>172.25.0.121</div></div>
+    </section>
+    <section class="section grid two">
+        <article class="card reveal"><span class="card-number">COMMUTATION</span><h3>Accès et trunk</h3><p>Les postes ne choisissent pas leur VLAN. Le trunk 802.1Q transporte uniquement les segments attendus entre les équipements structurants.</p></article>
+        <article class="card reveal"><span class="card-number">ROUTAGE</span><h3>Router-on-a-stick</h3><p>Chaque sous-interface fournit la passerelle du VLAN. Les ACL et le firewall peuvent alors contrôler les échanges entre zones.</p></article>
+        <article class="card reveal"><span class="card-number">SORTIE</span><h3>NAT/PAT</h3><p>Les adresses privées partagent l’adresse WAN via la traduction de ports, sans exposition directe des postes internes.</p></article>
+        <article class="card reveal"><span class="card-number">RÉSILIENCE</span><h3>Limite identifiée</h3><p>Le routeur et le switch restent des points uniques de panne. Une version de production exigerait redondance et sauvegarde automatisée.</p></article>
+    </section>
+    <section class="section"><div class="cta reveal"><div><h2>Voir les services hébergés</h2><p>Identité, adressage, communication et supervision.</p></div><a class="button primary" href="services.html">Page suivante →</a></div></section>
+</main>
+<footer class="footer"><div class="footer-grid"><strong>Dale & Dawson · Architecture</strong><a href="report.html#architecture">Détails dans le rapport →</a></div></footer><script src="site-assets/site.js"></script>
+</body></html>
