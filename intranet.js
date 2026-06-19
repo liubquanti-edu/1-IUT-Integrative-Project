@@ -9,9 +9,9 @@ const ALERT_THRESHOLD = 3;
 const ONLINE_WINDOW_MS = 30 * 60 * 1000;
 
 const MONITORED_TARGETS = [
-    { id: "dc01", name: "WIN-SERVEUR - AD DS", kind: "Serveur", check: "Ping + TCP 389", address: "192.168.40.10", critical: true },
-    { id: "dns", name: "DNS interne", kind: "Service", check: "TCP 53", address: "192.168.40.10:53", critical: true },
-    { id: "dhcp", name: "DHCP Windows", kind: "Service", check: "UDP 67/68", address: "192.168.40.10", critical: true },
+    { id: "dc01", name: "WIN-SERVEUR - AD DS", kind: "Serveur", check: "Ping + TCP 389", address: "172.25.0.122", critical: true },
+    { id: "dns", name: "DNS interne", kind: "Service", check: "TCP 53", address: "172.25.0.122:53", critical: true },
+    { id: "dhcp", name: "DHCP Windows", kind: "Service", check: "UDP 67/68", address: "172.25.0.122", critical: true },
     { id: "freepbx", name: "TEL-SERVEUR - FreePBX", kind: "Application", check: "HTTP 80", address: "192.168.30.10", critical: true },
 ];
 

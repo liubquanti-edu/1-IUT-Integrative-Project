@@ -9,7 +9,7 @@ $usersFile = __DIR__ . '/../data/users.json';
 $ldapConfig = [
     'enabled' => true,
     'uri' => null,
-    'host' => '192.168.40.10',
+    'host' => '172.25.0.122',
     'port' => 389,
     'domain' => 'dnd.com',
     'baseDn' => 'DC=dnd,DC=com',
@@ -30,9 +30,9 @@ $suricataEve = '/var/log/suricata/eve.json';
 $suricataFast = '/var/log/suricata/fast.log';
 
 $targets = [
-    ['id' => 'dc01', 'name' => 'WIN-SERVEUR - AD DS', 'kind' => 'Serveur', 'address' => '192.168.40.10', 'check' => 'ping', 'critical' => true],
-    ['id' => 'dns', 'name' => 'DNS interne', 'kind' => 'Service', 'address' => '192.168.40.10', 'check' => 'tcp', 'port' => 53, 'critical' => true],
-    ['id' => 'dhcp', 'name' => 'DHCP Windows', 'kind' => 'Service', 'address' => '192.168.40.10', 'check' => 'ping', 'critical' => true],
+    ['id' => 'dc01', 'name' => 'WIN-SERVEUR - AD DS', 'kind' => 'Serveur', 'address' => '172.25.0.122', 'check' => 'ping', 'critical' => true],
+    ['id' => 'dns', 'name' => 'DNS interne', 'kind' => 'Service', 'address' => '172.25.0.122', 'check' => 'tcp', 'port' => 53, 'critical' => true],
+    ['id' => 'dhcp', 'name' => 'DHCP Windows', 'kind' => 'Service', 'address' => '172.25.0.122', 'check' => 'ping', 'critical' => true],
     ['id' => 'freepbx', 'name' => 'TEL-SERVEUR - FreePBX', 'kind' => 'Application', 'address' => '192.168.30.10', 'check' => 'tcp', 'port' => 80, 'critical' => true],
 ];
 
