@@ -5,27 +5,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
 $authLogFile = __DIR__ . '/../data/intranet-auth.json';
-$usersFile = __DIR__ . '/../data/users.json';
-$ldapConfig = [
-    'enabled' => true,
-    'uri' => null,
-    'host' => '172.25.0.122',
-    'port' => 389,
-    'domain' => 'dnd.com',
-    'baseDn' => 'DC=dnd,DC=com',
-    'timeout' => 3,
-    'bindDn' => null,
-    'bindPassword' => null,
-    'adminGroups' => ['Domain Admins', 'Administrateurs', 'Admins du domaine'],
-    'directionGroups' => ['Direction', 'Responsable', 'Responsables', 'Domain Admins', 'Administrateurs', 'Admins du domaine'],
-];
-$ldapSecretFile = '/etc/dnd-intranet/ldap.php';
-if (is_readable($ldapSecretFile)) {
-    $secretConfig = require $ldapSecretFile;
-    if (is_array($secretConfig)) {
-        $ldapConfig = array_replace($ldapConfig, $secretConfig);
-    }
-}
+$usersFile = __DIR__ . '/data/users.php';
 $suricataEve = '/var/log/suricata/eve.json';
 $suricataFast = '/var/log/suricata/fast.log';
 
@@ -64,8 +44,19 @@ function writeJsonFile(string $file, array $data): void
 
 function readLocalAccounts(string $file): array
 {
-    $users = readJsonFile($file);
+    if (!is_readable($file)) {
+        return [];
+    }
+    $users = require $file;
     return array_filter($users, static fn($user) => is_array($user));
+}
+
+function localAuthenticate(string $password, array $account): bool
+{
+    $passwordHash = (string)($account['passwordHash'] ?? '');
+    return $password !== ''
+        && $passwordHash !== ''
+        && password_verify($password, $passwordHash);
 }
 
 function publicUsers(array $accounts): array
@@ -85,145 +76,6 @@ function publicUsers(array $accounts): array
         ];
     }
     return $public;
-}
-
-function ldapGroupNames(array $memberOf): array
-{
-    $groups = [];
-    foreach ($memberOf as $dn) {
-        if (preg_match('/CN=([^,]+)/i', (string)$dn, $matches)) {
-            $groups[] = $matches[1];
-        }
-    }
-    return $groups;
-}
-
-function hasAnyGroup(array $groups, array $expected): bool
-{
-    $normalized = array_map(static fn($group) => mb_strtolower($group), $groups);
-    foreach ($expected as $group) {
-        if (in_array(mb_strtolower($group), $normalized, true)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-function ldapValue(array $entry, string $key, string $fallback = ''): string
-{
-    return (string)($entry[$key][0] ?? $fallback);
-}
-
-function ldapConnect(array $config)
-{
-    $connection = !empty($config['uri'])
-        ? ldap_connect((string)$config['uri'])
-        : ldap_connect('ldap://' . $config['host'], (int)$config['port']);
-    if (!$connection) {
-        return false;
-    }
-    ldap_set_option($connection, LDAP_OPT_PROTOCOL_VERSION, 3);
-    ldap_set_option($connection, LDAP_OPT_REFERRALS, 0);
-    ldap_set_option($connection, LDAP_OPT_NETWORK_TIMEOUT, (int)$config['timeout']);
-    return $connection;
-}
-
-function ldapAccountFromEntry(string $username, array $entry, array $config, array $localAccount = []): array
-{
-    $memberOf = [];
-    for ($i = 0; $i < (int)($entry['memberof']['count'] ?? 0); $i += 1) {
-        $memberOf[] = (string)$entry['memberof'][$i];
-    }
-    $groups = ldapGroupNames($memberOf);
-    $isAdmin = hasAnyGroup($groups, $config['adminGroups']) || (bool)($localAccount['isAdmin'] ?? false);
-    $canAccessDirection = $isAdmin || hasAnyGroup($groups, $config['directionGroups']) || (bool)($localAccount['canAccessDirection'] ?? false);
-    $role = $isAdmin ? 'Administrateur' : ($canAccessDirection ? 'Responsable' : (string)($localAccount['role'] ?? 'Employé'));
-
-    return [
-        'username' => $username,
-        'displayName' => ldapValue($entry, 'displayname', (string)($localAccount['displayName'] ?? $username)),
-        'role' => $role,
-        'canAccessDirection' => $canAccessDirection,
-        'isAdmin' => $isAdmin,
-        'mail' => ldapValue($entry, 'mail'),
-        'telephoneNumber' => ldapValue($entry, 'telephonenumber'),
-        'title' => ldapValue($entry, 'title'),
-        'department' => ldapValue($entry, 'department'),
-        'groups' => $groups,
-        'source' => 'ldap',
-    ];
-}
-
-function ldapSearchAccount($connection, string $username, array $config, array $localAccount = []): ?array
-{
-    $filter = sprintf('(sAMAccountName=%s)', ldap_escape($username, '', LDAP_ESCAPE_FILTER));
-    $attributes = ['displayName', 'cn', 'mail', 'telephoneNumber', 'title', 'department', 'memberOf', 'userPrincipalName', 'sAMAccountName'];
-    $search = @ldap_search($connection, (string)$config['baseDn'], $filter, $attributes, 0, 1);
-    $entries = $search ? ldap_get_entries($connection, $search) : ['count' => 0];
-    if (($entries['count'] ?? 0) < 1 || !isset($entries[0]) || !is_array($entries[0])) {
-        return null;
-    }
-    return ldapAccountFromEntry($username, $entries[0], $config, $localAccount);
-}
-
-function ldapFetchAccounts(array $localAccounts, array $config): array
-{
-    if (!($config['enabled'] ?? false)) {
-        return $localAccounts;
-    }
-    if (!extension_loaded('ldap')) {
-        return $localAccounts;
-    }
-    if (empty($config['bindDn']) || empty($config['bindPassword'])) {
-        return $localAccounts;
-    }
-
-    $connection = ldapConnect($config);
-    if (!$connection || !@ldap_bind($connection, (string)$config['bindDn'], (string)$config['bindPassword'])) {
-        return $localAccounts;
-    }
-
-    $accounts = $localAccounts;
-    foreach ($localAccounts as $username => $localAccount) {
-        $ldapAccount = ldapSearchAccount($connection, (string)$username, $config, is_array($localAccount) ? $localAccount : []);
-        if ($ldapAccount) {
-            $accounts[$username] = array_replace(is_array($localAccount) ? $localAccount : [], $ldapAccount);
-        }
-    }
-    @ldap_unbind($connection);
-    return $accounts;
-}
-
-function ldapAuthenticate(string $username, string $password, array $config, array $localAccount = []): array
-{
-    if (!($config['enabled'] ?? false)) {
-        return ['ok' => false, 'error' => 'LDAP désactivé'];
-    }
-    if (!extension_loaded('ldap')) {
-        return ['ok' => false, 'error' => 'Extension PHP LDAP absente'];
-    }
-    if ($username === '' || $password === '') {
-        return ['ok' => false, 'error' => 'Identifiants incomplets'];
-    }
-
-    $connection = ldapConnect($config);
-    if (!$connection) {
-        return ['ok' => false, 'error' => 'Connexion LDAP impossible'];
-    }
-
-    $userPrincipal = str_contains($username, '@') ? $username : $username . '@' . $config['domain'];
-    if (!@ldap_bind($connection, $userPrincipal, $password)) {
-        return ['ok' => false, 'error' => 'Identifiant ou mot de passe incorrect'];
-    }
-
-    $accountName = strtolower(strtok($username, '@') ?: $username);
-    $account = ldapSearchAccount($connection, $accountName, $config, $localAccount);
-    @ldap_unbind($connection);
-
-    return [
-        'ok' => true,
-        'account' => $account ?: ldapAccountFromEntry($accountName, [], $config, $localAccount),
-    ];
 }
 
 function appendAuthLog(string $file, string $username, string $result, string $reason): int
@@ -494,16 +346,10 @@ function discoverHostsFromSuricata(string $eveFile): array
 $action = $_GET['action'] ?? 'status';
 
 if ($action === 'users') {
-    $accounts = ldapFetchAccounts(readLocalAccounts($usersFile), $ldapConfig);
+    $accounts = readLocalAccounts($usersFile);
     jsonResponse([
         'ok' => true,
-        'source' => 'local-authorized-accounts',
-        'ldap' => [
-            'enabled' => (bool)$ldapConfig['enabled'],
-            'uri' => $ldapConfig['uri'] ?: 'ldap://' . $ldapConfig['host'] . ':' . $ldapConfig['port'],
-            'domain' => $ldapConfig['domain'],
-            'baseDn' => $ldapConfig['baseDn'],
-        ],
+        'source' => 'local',
         'users' => publicUsers($accounts),
     ]);
 }
@@ -527,14 +373,13 @@ if ($action === 'login') {
         jsonResponse(['ok' => false, 'error' => 'Compte non autorisé'], 403);
     }
 
-    $ldapResult = ldapAuthenticate($accountName, $password, $ldapConfig, $localAccount);
-    if (!$ldapResult['ok']) {
-        appendAuthLog($authLogFile, $accountName, 'FAILED', (string)$ldapResult['error']);
+    if (!localAuthenticate($password, $localAccount)) {
+        appendAuthLog($authLogFile, $accountName, 'FAILED', 'Identifiant ou mot de passe incorrect');
         jsonResponse(['ok' => false, 'error' => 'Identifiant ou mot de passe incorrect'], 401);
     }
 
-    $account = $ldapResult['account'];
-    appendAuthLog($authLogFile, $accountName, 'SUCCESS', 'Authentification LDAP/AD acceptée');
+    $account = $localAccount;
+    appendAuthLog($authLogFile, $accountName, 'SUCCESS', 'Authentification locale acceptée');
     jsonResponse([
         'ok' => true,
         'session' => [
@@ -547,7 +392,7 @@ if ($action === 'login') {
             'telephoneNumber' => (string)($account['telephoneNumber'] ?? ''),
             'title' => (string)($account['title'] ?? ''),
             'department' => (string)($account['department'] ?? ''),
-            'source' => (string)($account['source'] ?? 'ldap'),
+            'source' => 'local',
             'startedAt' => gmdate('c'),
         ],
     ]);

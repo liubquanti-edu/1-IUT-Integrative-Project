@@ -202,17 +202,17 @@
     <section class="section report-section" id="intranet">
         <div class="section-head reveal">
             <h2>Comment fonctionne <span>l’intranet.</span></h2>
-            <p>L’intranet n’est pas une page statique. Il associe une authentification LDAP, une API PHP, des droits par rôle et des données techniques collectées sur le serveur.</p>
+            <p>L’intranet n’est pas une page statique. Il associe une authentification locale, une API PHP, des droits par rôle et des données techniques collectées sur le serveur.</p>
         </div>
         <div class="report-architecture reveal">
             <div><span>01</span><b>Navigateur</b><small>Formulaire et tableaux</small></div>
             <i>→</i><div><span>02</span><b>API PHP</b><small>Contrôle la session</small></div>
-            <i>→</i><div><span>03</span><b>LDAP / AD</b><small>Vérifie le mot de passe</small></div>
+            <i>→</i><div><span>03</span><b>Comptes locaux</b><small>Vérifient le mot de passe chiffré</small></div>
             <i>→</i><div><span>04</span><b>Rôle</b><small>Admin ou employé</small></div>
             <i>→</i><div><span>05</span><b>Mini-SOC</b><small>Affiche les données</small></div>
         </div>
         <div class="grid two">
-            <article class="card reveal"><span class="card-number">AUTHENTIFICATION</span><h3>LDAP et session serveur</h3><p>L’API refuse les comptes non autorisés, tente un bind LDAP puis crée une session PHP. Les pages administrateur et les sources des scripts exigent un rôle admin côté serveur.</p></article>
+            <article class="card reveal"><span class="card-number">AUTHENTIFICATION</span><h3>Comptes locaux et session serveur</h3><p>L’API refuse les comptes non autorisés, vérifie le hash bcrypt du mot de passe puis crée une session PHP. Les pages administrateur et les sources des scripts exigent un rôle admin côté serveur.</p></article>
             <article class="card reveal"><span class="card-number">JOURNALISATION</span><h3>Chaque tentative laisse une trace</h3><p>Le résultat, le compte, l’adresse IP, la date et la raison sont enregistrés. Le détecteur Bash alerte lorsqu’un compte ou une IP dépasse cinq échecs en cinq minutes.</p></article>
             <article class="card reveal"><span class="card-number">UTILISATEURS</span><h3>Des vues adaptées au rôle</h3><p>Les employés accèdent aux fonctions métier. Les administrateurs voient le SOC, les journaux, le réseau et les scripts installés.</p></article>
             <article class="card reveal"><span class="card-number">ACTUALISATION</span><h3>Des données fraîches</h3><p>Le navigateur recharge l’API chaque minute. Un collecteur systemd produit les états ClamAV, Suricata et les événements physiques.</p></article>
@@ -284,7 +284,7 @@
             <article class="card reveal"><span class="card-number">NETWORK DESIGN</span><h3>Segmentation before filtering</h3><p>Six VLANs separate management, employees, voice, servers, Wi-Fi and peripherals. Access ports prevent endpoints from selecting another network, while an 802.1Q trunk carries authorised VLANs. Inter-VLAN routing uses predictable <code>.254</code> gateways and NAT/PAT provides controlled Internet access.</p></article>
             <article class="card reveal"><span class="card-number">IDENTITY</span><h3>One account, several services</h3><p>Active Directory manages users and groups in the <code>dnd.com</code> domain. DNS allows clients to locate internal resources and DHCP supplies the correct address, gateway and name server for each network.</p></article>
             <article class="card reveal"><span class="card-number">BUSINESS SERVICES</span><h3>Files, email and telephony</h3><p>SMB folders use role-based permissions and storage quotas. Postfix and Dovecot provide SMTP and IMAP services linked to LDAP. FreePBX supplies SIP extensions in the dedicated voice VLAN.</p></article>
-            <article class="card reveal"><span class="card-number">WEB PLATFORM</span><h3>Report and authenticated intranet</h3><p>Apache serves the public report and the PHP intranet. The API validates credentials against LDAP, creates a server-side session and restricts administrative pages. Every login attempt is stored for later investigation.</p></article>
+            <article class="card reveal"><span class="card-number">WEB PLATFORM</span><h3>Report and authenticated intranet</h3><p>Apache serves the public report and the PHP intranet. The API validates local password hashes, creates a server-side session and restricts administrative pages. Every login attempt is stored for later investigation.</p></article>
             <article class="card reveal"><span class="card-number">MONITORING</span><h3>Detection is different from availability</h3><p>Suricata inspects network traffic and writes structured events. EveBox helps investigate these alerts. Uptime Kuma checks whether critical services answer. The mini-SOC correlates both sources with authentication, antivirus and physical events.</p></article>
             <article class="card reveal"><span class="card-number">HOST SECURITY</span><h3>Antivirus and physical activity</h3><p>ClamAV updates its signatures every hour, scans user directories weekly and checks mounted USB storage. Additional scripts log USB connections, Ethernet link changes and more than five failed intranet logins within five minutes.</p></article>
         </div>

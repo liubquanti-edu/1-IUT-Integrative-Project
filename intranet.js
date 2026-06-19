@@ -422,7 +422,7 @@ function renderDirectory() {
     if (!directoryList) return;
     const visibleUsers = Object.entries(users);
     if (visibleUsers.length === 0) {
-        directoryList.innerHTML = "<article><strong>Annuaire indisponible</strong><span>La synchronisation LDAP n'a pas encore renvoyé de compte.</span></article>";
+        directoryList.innerHTML = "<article><strong>Comptes indisponibles</strong><span>Le fichier local des utilisateurs n'a pas pu être chargé.</span></article>";
         return;
     }
     directoryList.innerHTML = visibleUsers.map(([username, account]) => {
@@ -430,7 +430,7 @@ function renderDirectory() {
             account.department || account.title || account.role,
             account.mail || `${username}@dnd.com`,
             account.telephoneNumber,
-            account.source === "ldap" ? "LDAP AD" : "local"
+            account.source === "local" ? "Compte local" : account.source
         ].filter(Boolean).join(" - ");
         return `<article><strong>${account.displayName}</strong><span>${details}</span></article>`;
     }).join("");
@@ -739,10 +739,10 @@ function showApp(session) {
     appView.hidden = false;
     document.querySelector("#welcomeTitle").textContent = `Bienvenue, ${session.displayName}`;
     document.querySelector("#sessionRole").textContent = session.role;
-    const ldapDetails = [session.mail, session.department || session.title, session.telephoneNumber]
+    const accountDetails = [session.mail, session.department || session.title, session.telephoneNumber]
         .filter(Boolean)
         .join(" - ");
-    document.querySelector("#sessionMeta").textContent = ldapDetails || "LDAP AD";
+    document.querySelector("#sessionMeta").textContent = accountDetails || "Compte local";
     users[session.username] = {
         ...(users[session.username] || {}),
         displayName: session.displayName,
@@ -798,7 +798,7 @@ async function handleLogin(event) {
         addLocalLog({
             username,
             result: "SUCCESS",
-            reason: "Authentification LDAP/AD acceptée",
+            reason: "Authentification locale acceptée",
             sourceIp: sourceIpFor(username, false)
         });
         sessionStorage.setItem(STORAGE_SESSION, JSON.stringify(session));
